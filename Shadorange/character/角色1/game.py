@@ -149,7 +149,7 @@ CARDS = {
     # ================= 角色 3 · 骰子 =================
     # —— 初始 ——
     "大乐透": {"kind": "攻击", "owner": 3, "no_reward": True,
-               "text": "掷骰：奇数则全体 50", "ops": [("dice_lottery", 50)]},
+               "text": "掷骰：奇数则全体 35", "ops": [("dice_lottery", 35)]},
 
     # —— 攻击 ——
     "强运之踢": {"kind": "攻击", "owner": 3, "text": "掷骰：奇数打 10，偶数防 6",
@@ -205,7 +205,7 @@ CHARS = {
         "ability": "回合结束可以保留一张手牌"},
     3: {"name": "骰子", "hp": 45, "draw": 5,
         "deck": ["打击"] * 5 + ["防御"] * 5 + ["大乐透"],
-        "ability": "回合开始从卡池任选一张加入手牌"},
+        "ability": "回合开始时随机一张卡池卡加入手牌"},
 }
 
 # 角色 3 的骰子：点数 1-6，奇数=1/3/5。指定机会来自 转运 与 水银之蛇。
@@ -223,8 +223,90 @@ COMBOS = [
 DECOMPOSE = {"蓝火球": ("冰球", "火球"), "火龙卷": ("火球", "风球"), "冰暴": ("冰球", "风球")}
 
 STARTER_DECK = CHARS[1]["deck"]
-REWARD_POOL = [c for c in CARDS if c not in ("打击", "防御", "重击")
+
+# ---------------------------------------------------------------- 稀有度
+# 橙子 2026-11-29 定：白 / 蓝 / 金 三档，越往上越稀有。
+# 下面这张表就是全部卡的稀有度；没列到的（打击、防御、重击、歌咏、大乐透、合成牌）
+# 都是初始牌或共鸣产物，不进掉落池。
+RARITY = {
+    # —— 角色 1 · 无脑灌伤 ——
+    "双重打击": "白", "盾反": "白", "迅捷打击": "白", "横劈": "白",
+    "全力打击": "蓝", "多重打击": "蓝",
+    "激怒": "白", "凝神": "白", "疾速": "白", "闪避": "白", "透支": "白",
+    "招架": "蓝", "重甲": "蓝", "锻炼": "蓝",
+    "双重释放": "金",
+    "越战越勇": "蓝", "省力": "金", "拉伸": "金", "刺伤": "金",
+    # —— 角色 2 · 检索展开 ——
+    "土球": "白", "杖击": "白", "元素打击": "蓝",
+    "聚气": "白", "散气": "白", "置换": "蓝", "分解": "蓝", "变形": "蓝",
+    "元素风暴": "金",
+    "魔典": "蓝", "注能": "金", "烈焰": "蓝", "灵魂之力": "蓝", "引导": "金",
+    # —— 角色 3 · 骰子 ——
+    "强运之踢": "白", "厄运": "白", "旋转骰子": "白", "水银打击": "白",
+    "飞盘": "白", "操纵": "白", "弃子": "白",
+    "上上签": "蓝", "败者咆哮": "蓝", "命运之轮": "蓝", "干扰": "蓝",
+    "暴涨": "蓝", "金骰": "蓝",
+    "孤注一掷": "金", "转运": "金", "欺骗": "金",
+    "水银之蛇": "金", "贫疫": "金", "大吉": "金",
+}
+for _name, _r in RARITY.items():
+    CARDS[_name]["rarity"] = _r
+
+RARITY_MARK = {"白": "▢", "蓝": "◆", "金": "★"}
+
+# 初始牌 / 共鸣产物：永远不进掉落池
+NOT_IN_POOL = ("打击", "防御", "重击", "歌咏", "大乐透",
+               "火球", "冰球", "风球", "蓝火球", "火龙卷", "冰暴")
+for _name in NOT_IN_POOL:
+    if _name in CARDS:
+        CARDS[_name].setdefault("rarity", "白")
+        CARDS[_name]["no_reward"] = True
+
+REWARD_POOL = [c for c in CARDS if c not in NOT_IN_POOL
                and not CARDS[c].get("no_reward")]
+
+# 掉落稀有度：白概率随层数下降，蓝、金随层数上升（每层 +3% / +2%，各自封顶）
+LOOT_WHITE_BASE, LOOT_BLUE_BASE, LOOT_GOLD_BASE = 0.80, 0.17, 0.03
+LOOT_BLUE_STEP, LOOT_GOLD_STEP = 0.03, 0.02
+LOOT_BLUE_CAP, LOOT_GOLD_CAP = 0.45, 0.25
+
+
+def loot_odds(floor_idx):
+    """第 floor_idx+1 层（从 1 起算）单张掉落的稀有度概率"""
+    gold = min(LOOT_GOLD_CAP, LOOT_GOLD_BASE + LOOT_GOLD_STEP * floor_idx)
+    blue = min(LOOT_BLUE_CAP, LOOT_BLUE_BASE + LOOT_BLUE_STEP * floor_idx)
+    white = max(0.05, 1 - gold - blue)
+    s = gold + blue + white
+    return {"白": white / s, "蓝": blue / s, "金": gold / s}
+
+
+def roll_rarity(floor_idx):
+    odds = loot_odds(floor_idx)
+    r = random.random()
+    if r < odds["白"]:
+        return "白"
+    if r < odds["白"] + odds["蓝"]:
+        return "蓝"
+    return "金"
+
+
+def pick_reward_cards(pool, n, floor_idx, boss=False):
+    """按稀有度权重抽 n 张不重复的卡；boss=True 时整组都是金卡（不够就降级补）"""
+    rest = list(pool)
+    picks = []
+    while len(picks) < n and rest:
+        want = "金" if boss else roll_rarity(floor_idx)
+        cands = [c for c in rest if CARDS[c].get("rarity") == want]
+        if not cands:
+            for alt in ("蓝", "白", "金"):
+                cands = [c for c in rest if CARDS[c].get("rarity") == alt]
+                if cands:
+                    break
+        pick = random.choice(cands)
+        rest.remove(pick)
+        picks.append(pick)
+    return picks
+
 
 # ---------------------------------------------------------------- 敌怪
 
@@ -413,26 +495,6 @@ def add_to_hand(player, name):
     return True
 
 
-def choose_pool(prompt, items):
-    """角色 3 开局卡池选牌：四列紧凑显示，回车跳过。"""
-    if not items:
-        return None
-    if _CTX["policy"] is not None:
-        atk = [c for c in items if CARDS[c]["kind"] == "攻击"]
-        return random.choice(atk or items)
-    print(f"\n  {prompt}")
-    for i in range(0, len(items), 4):
-        row = items[i:i + 4]
-        print("   " + "   ".join(f"{i + j + 1}.{c}" for j, c in enumerate(row)))
-    while True:
-        raw = input("  选序号（回车跳过）> ").strip()
-        if not raw:
-            return None
-        if raw.isdigit() and 1 <= int(raw) <= len(items):
-            return items[int(raw) - 1]
-        print("    ✗ 输序号")
-
-
 def choose_face(prompt):
     """指定骰子点数：返回 1-6，回车返回 None（不指定）。"""
     if _CTX["policy"] is not None:
@@ -460,15 +522,17 @@ def roll_die(player, enemies, log):
         face = random.randint(1, 6)
         log.append(f"  骰子：{face}")
     player.dice_rolled += 1
-    if "金骰" in player.powers:
+    n = player.power_stacks("金骰")
+    if n:
         target = next((e for e in enemies if e["hp"] > 0), None)
         if target:
-            d = attack_enemy(player, target, 6, log)
-            log.append(f"  ✦ 金骰：{target['name']} 受到 {d} 点伤害")
-    if "大吉" in player.powers:
+            d = attack_enemy(player, target, 6 * n, log)
+            log.append(f"  ✦ 金骰 ×{n}：{target['name']} 受到 {d} 点伤害")
+    n = player.power_stacks("大吉")
+    if n:
         before = player.block
-        player.gain_block(face * 2)
-        log.append(f"  ✦ 大吉：获得 {player.block - before} 点格挡")
+        player.gain_block(face * 2 * n)
+        log.append(f"  ✦ 大吉 ×{n}：获得 {player.block - before} 点格挡")
     return face
 
 
@@ -495,7 +559,7 @@ class Player:
         self.thorns = False
         self.thorns_bank = 0
         self.double_next = False
-        self.powers = set()
+        self.powers = {}               # 能力名 -> 层数；只持续到你自己下一个回合开始
         self.cards_played = 0
         self.dmg_counter = 0
         self.entangle = 0
@@ -520,6 +584,18 @@ class Player:
         self.double_next = False
         self.battle_cards = 0
         self.next_roll = None
+        self.powers = {}
+
+    # —— 能力（可叠加，下个回合开始失效）——
+    def has_power(self, name):
+        return self.powers.get(name, 0) > 0
+
+    def power_stacks(self, name):
+        return self.powers.get(name, 0)
+
+    def add_power(self, name):
+        self.powers[name] = self.powers.get(name, 0) + 1
+        return self.powers[name]
 
     def draw(self, n, log=None):
         got = 0
@@ -537,6 +613,11 @@ class Player:
         return got
 
     def start_turn(self, enemies=None):
+        # 缠绕先结算，用的是你上回合留下的格挡（所以格挡能顶掉它），然后才清格挡
+        if self.entangle > 0 and self.hp > 0:
+            taken, blocked = self.take_damage(self.entangle)
+            print(f"  ⚠ 缠绕发作 {self.entangle} 点，你受到 {taken} 点伤害"
+                  + (f"（格挡 {blocked}）" if blocked else ""))
         self.weak = self._weak_next
         self.slow = self._slow_next
         self.vuln = self._vuln_next
@@ -546,43 +627,45 @@ class Player:
         self.thorns = False   # 招架只保本回合，敌方行动期间有效
         self.balls_played = set()
         self.combo_done = set()
-        if self.entangle > 0 and self.hp > 0:
-            self.hp -= self.entangle
-            print(f"  ⚠ 缠绕发作，受到 {self.entangle} 点伤害")
-        self.draw(self.draw_per_turn)
 
-        # 角色 2 的回合开始能力
-        if "魔典" in self.powers and len(self.hand) < MAX_HAND:
-            got = random.choice(BALLS)
-            self.hand.append(got)
-            print(f"  ✦ 魔典：{got} 入手")
-        if "引导" in self.powers and self.draw_pile and len(self.hand) < MAX_HAND:
-            idx = choose_cards("引导：从抽牌堆选一张入手", self.draw_pile, 1)
-            if idx:
-                self.hand.append(self.draw_pile.pop(idx[0]))
-                print("  ✦ 引导：拿了一张")
-        if "灵魂之力" in self.powers:
-            self.hp -= 1
-            print("  ✦ 灵魂之力：自损 1 血")
+        # 上回合打出的能力，在你这个回合开始时结算一次（整场战斗一直有效）
+        n = self.power_stacks("魔典")
+        for _ in range(n):
+            if len(self.hand) < MAX_HAND:
+                got = random.choice(BALLS)
+                add_to_hand(self, got)
+                print(f"  ✦ 魔典：{got} 入手")
+        n = self.power_stacks("引导")
+        for _ in range(n):
+            if self.draw_pile and len(self.hand) < MAX_HAND:
+                idx = choose_cards("引导：从抽牌堆选一张入手", self.draw_pile, 1)
+                if idx:
+                    add_to_hand(self, self.draw_pile.pop(idx[0]))
+                    print("  ✦ 引导：拿了一张")
+        n = self.power_stacks("灵魂之力")
+        if n:
+            taken, _ = self.take_damage(n)
+            print(f"  ✦ 灵魂之力：自损 {n} 血（实扣 {taken}）")
             for e in (enemies or []):
                 if e["hp"] > 0:
-                    absorbed = min(e["block"], 9)
+                    absorbed = min(e["block"], 9 * n)
                     e["block"] -= absorbed
-                    e["hp"] -= 9 - absorbed
+                    e["hp"] -= 9 * n - absorbed
             if enemies:
-                print("  ✦ 灵魂之力：全体 9 伤")
+                print(f"  ✦ 灵魂之力：全体 {9 * n} 伤")
 
-        # 角色 3：回合开始从卡池任选一张入手
+        self.draw(self.draw_per_turn)
+
+        # 角色 3：回合开始随机一张卡池卡入手
         if self.char == 3:
             if _CTX["policy"] is None and enemies:
                 alive = "、".join(f"{e['name']}({max(0, e['hp'])})"
                                  for e in enemies if e["hp"] > 0)
                 print(f"\n  当前：生命 {max(0, self.hp)}/{self.max_hp} · "
                       f"体力 {self.stamina} · 敌人 {alive}")
-            pick = choose_pool("宿命：从卡池里加一张牌进手牌", CHAR3_POOL)
-            if pick:
-                add_to_hand(self, pick)
-                print(f"  ✦ 宿命：{pick} 入手")
+            pick = random.choice(CHAR3_POOL)
+            if add_to_hand(self, pick):
+                print(f"  ✦ 宿命：随机拿到 {pick}")
 
     def end_turn(self):
         keep = None
@@ -641,22 +724,34 @@ def attack_enemy(player, enemy, base, log):
     # 能力触发
     if dealt > 0:
         player.dmg_counter += dealt
-        if "越战越勇" in player.powers:
+        n = player.power_stacks("越战越勇")
+        if n:
             while player.dmg_counter >= 10:
                 player.dmg_counter -= 10
-                player.draw(1)
-                log.append("越战越勇：抽 1 张")
-        if "拉伸" in player.powers:
+                player.draw(n)
+                log.append(f"越战越勇 ×{n}：抽 {n} 张")
+        n = player.power_stacks("拉伸")
+        if n:
             player.thorns_bank += dealt
             while player.thorns_bank >= 5:
                 player.thorns_bank -= 5
-                player.block += 1
-        if "刺伤" in player.powers:
-            enemy["bleed"] += 1
-        if "贫疫" in player.powers:
-            enemy["strength"] -= 1
-            log.append(f"  ✦ 贫疫：{enemy['name']} 力量 -1（现 {enemy['strength']}）")
+                player.block += n
+        n = player.power_stacks("刺伤")
+        if n:
+            enemy["bleed"] += n
+        n = player.power_stacks("贫疫")
+        if n:
+            enemy["strength"] -= n
+            log.append(f"  ✦ 贫疫 ×{n}：{enemy['name']} 力量 -{n}（现 {enemy['strength']}）")
     return dealt
+
+
+def goes_to_exhaust(player, name):
+    """这张牌打完是否进消耗堆：能力牌一定消耗；带「消耗」的牌在有「注能」时不消耗"""
+    card = CARDS[name]
+    if card["kind"] == "能力":
+        return True
+    return bool(card.get("exhaust")) and not player.has_power("注能")
 
 
 def play_card(player, name, enemies, log):
@@ -720,8 +815,8 @@ def play_card(player, name, enemies, log):
                 player._flat_next = max(player._flat_next, op[1])
                 log.append(f"下回合攻击 -{op[1]}")
             elif k == "power":
-                player.powers.add(op[1])
-                log.append(f"获得能力：{op[1]}")
+                n = player.add_power(op[1])
+                log.append(f"获得能力：{op[1]} ×{n}（到你下个回合开始失效）")
 
             # —— 角色 2 ——
             elif k == "burn":
@@ -924,9 +1019,10 @@ def play_card(player, name, enemies, log):
 
     player.cards_played += 1
     player.battle_cards += 1
-    if "水银之蛇" in player.powers and player.battle_cards % 6 == 0:
-        player.dice_charges += 1
-        log.append("  ✦ 水银之蛇：获得一次指定骰子点数的机会")
+    n = player.power_stacks("水银之蛇")
+    if n and player.battle_cards % 6 == 0:
+        player.dice_charges += n
+        log.append(f"  ✦ 水银之蛇 ×{n}：获得 {n} 次指定骰子点数的机会")
 
 
 def enemy_act(player, enemy, log):
@@ -1023,7 +1119,8 @@ def show_state(player, enemies, turn):
     if player.vuln:
         st.append("脆弱")
     if player.powers:
-        st.append("能力：" + "/".join(sorted(player.powers)))
+        st.append("能力：" + "/".join(f"{k}×{v}" if v > 1 else k
+                                     for k, v in sorted(player.powers.items())))
     if player.dice_charges:
         st.append(f"指定骰子 ×{player.dice_charges}")
     if player.next_roll is not None:
@@ -1055,8 +1152,9 @@ def show_state(player, enemies, turn):
     if not player.hand:
         print("  手牌已空")
     for i, c in enumerate(player.hand, 1):
-        cs = "免费" if "省力" in player.powers and (player.cards_played + 1) % 4 == 0 else f"{CARD_COST}体"
-        print(f"  {i}. {c}  [{CARDS[c]['kind']}·{cs}]  {CARDS[c]['text']}")
+        cs = "免费" if player.has_power("省力") and (player.cards_played + 1) % 4 == 0 else f"{CARD_COST}体"
+        mark = RARITY_MARK.get(CARDS[c].get("rarity"), "·")
+        print(f"  {i}. {mark} {c}  [{CARDS[c]['kind']}·{cs}]  {CARDS[c]['text']}")
     print(hr())
     print("输入卡牌序号出牌，其他命令： e 结束回合 / i 说明 / q 退出")
 
@@ -1064,13 +1162,15 @@ def show_state(player, enemies, turn):
 # ---------------------------------------------------------------- 主流程
 
 def burn_tick(player, enemies, log):
-    """玩家回合结束时结算灼烧：每层掉 1 血（有「烈焰」每层 4 血），层数不衰减。"""
+    """玩家回合结束时结算灼烧：每层掉 1 血（有「烈焰」每层 4×层数），层数不衰减。"""
+    n = player.power_stacks("烈焰")
     for e in enemies:
         if e["hp"] <= 0 or e.get("burn", 0) <= 0:
             continue
-        tick = e["burn"] * (4 if "烈焰" in player.powers else 1)
+        tick = e["burn"] * (4 * n if n else 1)
         e["hp"] -= tick
-        log.append(f"  {e['name']} 灼烧发作 {e['burn']} 层，受到 {tick} 点伤害")
+        extra = f"（烈焰 ×{n}）" if n > 1 else ""
+        log.append(f"  {e['name']} 灼烧发作 {e['burn']} 层，受到 {tick} 点伤害{extra}")
 
 
 def end_player_turn(player, enemies, log):
@@ -1117,7 +1217,7 @@ def battle(player, enemies, floor_name, policy=None):
             idx = int(cmd) - 1
             name = player.hand[idx]
             cost = CARD_COST
-            if "省力" in player.powers and (player.cards_played + 1) % 4 == 0:
+            if player.has_power("省力") and (player.cards_played + 1) % 4 == 0:
                 cost = 0
             if player.stamina < cost:
                 print("  ✗ 体力不够，只能结束回合了")
@@ -1140,13 +1240,9 @@ def battle(player, enemies, floor_name, policy=None):
             player.stamina -= cost
             print(f"\n▶ 打出 {name}  (体力 -{cost})")
             play_card(player, name, enemies, log)
-            card = CARDS[name]
-            if card["kind"] == "能力":
+            if goes_to_exhaust(player, name):
                 player.exhaust.append(name)
-                log.append("（能力牌已消耗，本局不再回到牌堆）")
-            elif card.get("exhaust") and "注能" not in player.powers:
-                player.exhaust.append(name)
-                log.append("（消耗）")
+                log.append("（消耗，下一场战斗开始时回到牌堆）")
             else:
                 player.discard.append(name)
             for l in log:
@@ -1182,14 +1278,19 @@ def battle(player, enemies, floor_name, policy=None):
     return "win"
 
 
-def card_reward(player, policy=None):
+def card_reward(player, policy=None, floor_idx=0, boss=False):
     pool = [c for c in REWARD_POOL if CARDS[c].get("owner", 1) == player.char]
-    random.shuffle(pool)
-    picks = pool[:3]
+    picks = pick_reward_cards(pool, 3, floor_idx, boss=boss)
+    odds = loot_odds(floor_idx)
     print("\n" + hr("═"))
-    print("掉落：选择一张卡加入卡组（输入序号，回车跳过）")
+    if boss:
+        print("掉落：BOSS 战利品 · 必出金卡（输入序号，回车跳过）")
+    else:
+        print("掉落：选择一张卡加入卡组（输入序号，回车跳过）"
+              f"   本轮概率 白 {odds['白']:.0%} / 蓝 {odds['蓝']:.0%} / 金 {odds['金']:.0%}")
     for i, c in enumerate(picks, 1):
-        print(f"  {i}. {c}  [{CARDS[c]['kind']}]  {CARDS[c]['text']}")
+        print(f"  {i}. {RARITY_MARK[CARDS[c]['rarity']]} {c}  "
+              f"[{CARDS[c]['kind']}]  {CARDS[c]['text']}")
     while True:
         s = policy(player, None) if policy else input("> ")
         s = str(s).strip()
@@ -1213,12 +1314,16 @@ CARDS_HELP = """
   缓慢      获得格挡 -25%
   脆弱      受到伤害 +50%
   流血      下一次受到的伤害 +层数，然后清空
-  灼烧      你的回合结束时发作，每层掉 1 血（有「烈焰」则每层 4 血），层数一直保留
+  灼烧      你的回合结束时发作，每层掉 1 血（有「烈焰」则每层 4 血×层数），层数一直保留
+  缠绕      你的回合开始时掉血，会被格挡吃掉（和敌人的攻击一样）
+  能力      打出后一直生效到本场战斗结束；同一张可以叠层，层数越大效果越强；
+            能力牌打出后进消耗堆，下一场战斗开始时回到牌堆（消耗堆每场战斗重置）
   冻结      该敌人这一回合不行动，触发一次后消失
   元素共鸣  同一回合打出 火球+冰球 → 蓝火球；火球+风球 → 火龙卷；冰球+风球 → 冰暴
   骰子      掷一颗 1-6 的骰子，奇数 = 1/3/5。有的牌只在奇数/偶数/6 时生效
   指定骰子  转运、水银之蛇 可以锁定下一次掷骰的点数
   弃子      这张牌从手牌进弃牌堆时（被丢、回合结束丢掉），给 12 点格挡
+  稀有度    ▢ 白 / ◆ 蓝 / ★ 金；层数越高掉落的蓝、金概率越高，BOSS 战必出金卡
 """
 
 
@@ -1308,7 +1413,7 @@ def run_run(player, policy=None, max_floors=None):
         if wave in ("精英", "大树精"):
             loot.append(random.choice(LOOT_TABLE))
         loot.append(random.choice(LOOT_TABLE))
-        card_reward(player, policy)
+        card_reward(player, policy, floor_idx=i, boss=(wave == "大树精"))
         i += 1
 
     print("\n" + hr("═"))
