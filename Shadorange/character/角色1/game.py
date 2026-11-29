@@ -8,11 +8,13 @@
 
 原型参数（橙子定的）：
     · 整局体力 100 点，出牌消耗，见底回店
-    · 所有卡牌耗 1 点体力
+    · 每张卡自带体力费用（1–4 点，见 COSTS 表）
     · 没有回血：打完不会自己回血，血就是一路往下掉
-    · 能力牌打出后消耗（进「消耗」堆，本局不再出现，但能力效果保留）
+    · 能力牌整场战斗生效，战斗结束清空；打出后进消耗堆（本场不再出现）
+    · 消耗堆每场战斗开始时重置，里面的牌全部回到抽牌堆
     · 牌库按 抽牌堆 / 手牌 / 弃牌堆 / 消耗堆 四堆运作
     · 层数无上限，敌怪分布以 7 层为一个循环
+    · 卡牌分 白 / 蓝 / 金 三档稀有度，掉落概率随层数倾斜，BOSS 必出金
 
 数据来源：docs/00-overview/游戏企划书.md（角色 1 全套卡 + 地图 1 敌怪）
          docs/10-design/characters/角色2-检索展开.md、角色3-骰子.md
@@ -251,6 +253,41 @@ RARITY = {
 }
 for _name, _r in RARITY.items():
     CARDS[_name]["rarity"] = _r
+
+# ---------------------------------------------------------------- 费用
+# 橙子 2026-11-29 定：每张卡自带体力费用（1–4 点），不再是统一 1 费。
+COSTS = {
+    # —— 角色 1 ——
+    "打击": 1, "防御": 1, "重击": 4,
+    "双重打击": 1, "盾反": 1, "迅捷打击": 1, "横劈": 1,
+    "全力打击": 3, "多重打击": 3,
+    "激怒": 1, "凝神": 2, "疾速": 1, "招架": 2, "闪避": 1, "透支": 1,
+    "双重释放": 2, "重甲": 3, "锻炼": 2,
+    "越战越勇": 2, "省力": 2, "拉伸": 2, "刺伤": 3,
+    # —— 角色 2 ——
+    "歌咏": 1, "火球": 1, "冰球": 1, "风球": 1,
+    "蓝火球": 1, "火龙卷": 1, "冰暴": 1,
+    "土球": 1, "杖击": 1, "元素打击": 3,
+    "聚气": 1, "散气": 1, "置换": 2, "分解": 2, "变形": 1, "元素风暴": 3,
+    "魔典": 2, "注能": 2, "烈焰": 2, "灵魂之力": 1, "引导": 2,
+    # —— 角色 3 ——
+    "大乐透": 4,
+    "强运之踢": 1, "厄运": 1, "旋转骰子": 1, "水银打击": 1, "飞盘": 1,
+    "孤注一掷": 4, "上上签": 1, "败者咆哮": 2,
+    "转运": 3, "命运之轮": 2, "操纵": 1, "弃子": 1, "干扰": 3, "欺骗": 3, "暴涨": 1,
+    "水银之蛇": 4, "贫疫": 3, "金骰": 3, "大吉": 3,
+}
+for _name, _c in COSTS.items():
+    CARDS[_name]["cost"] = _c
+
+
+def card_cost(player, name):
+    """这张牌现在要花多少体力（「省力」按 25% 向下取整，1 费变免费）"""
+    cost = CARDS[name].get("cost", CARD_COST)
+    if player is not None and player.has_power("省力"):
+        cost = int(cost * 0.75)
+    return max(0, cost)
+
 
 RARITY_MARK = {"白": "▢", "蓝": "◆", "金": "★"}
 
@@ -1152,7 +1189,8 @@ def show_state(player, enemies, turn):
     if not player.hand:
         print("  手牌已空")
     for i, c in enumerate(player.hand, 1):
-        cs = "免费" if player.has_power("省力") and (player.cards_played + 1) % 4 == 0 else f"{CARD_COST}体"
+        cost = card_cost(player, c)
+        cs = "免费" if cost == 0 else f"{cost}体"
         mark = RARITY_MARK.get(CARDS[c].get("rarity"), "·")
         print(f"  {i}. {mark} {c}  [{CARDS[c]['kind']}·{cs}]  {CARDS[c]['text']}")
     print(hr())
@@ -1213,12 +1251,15 @@ def battle(player, enemies, floor_name, policy=None):
                 break
             if not cmd.isdigit() or not (1 <= int(cmd) <= len(player.hand)):
                 print("  ✗ 没有这张牌")
+                fails += 1
+                if fails >= len(player.hand) + 2:
+                    print("  （没有能出的牌，自动结束回合）")
+                    end_player_turn(player, enemies, log)
+                    break
                 continue
             idx = int(cmd) - 1
             name = player.hand[idx]
-            cost = CARD_COST
-            if player.has_power("省力") and (player.cards_played + 1) % 4 == 0:
-                cost = 0
+            cost = card_cost(player, name)
             if player.stamina < cost:
                 print("  ✗ 体力不够，只能结束回合了")
                 fails += 1
@@ -1290,7 +1331,8 @@ def card_reward(player, policy=None, floor_idx=0, boss=False):
               f"   本轮概率 白 {odds['白']:.0%} / 蓝 {odds['蓝']:.0%} / 金 {odds['金']:.0%}")
     for i, c in enumerate(picks, 1):
         print(f"  {i}. {RARITY_MARK[CARDS[c]['rarity']]} {c}  "
-              f"[{CARDS[c]['kind']}]  {CARDS[c]['text']}")
+              f"[{CARDS[c]['kind']}·{CARDS[c].get('cost', CARD_COST)}体]  "
+              f"{CARDS[c]['text']}")
     while True:
         s = policy(player, None) if policy else input("> ")
         s = str(s).strip()
@@ -1324,6 +1366,7 @@ CARDS_HELP = """
   指定骰子  转运、水银之蛇 可以锁定下一次掷骰的点数
   弃子      这张牌从手牌进弃牌堆时（被丢、回合结束丢掉），给 12 点格挡
   稀有度    ▢ 白 / ◆ 蓝 / ★ 金；层数越高掉落的蓝、金概率越高，BOSS 战必出金卡
+  费用      每张卡自带体力费用（1–4 点，写在手牌的「N体」里）；「省力」按 25% 向下取整
 """
 
 
