@@ -15,7 +15,8 @@
     · 层数无上限，敌怪分布以 7 层为一个循环
 
 数据来源：docs/00-overview/游戏企划书.md（角色 1 全套卡 + 地图 1 敌怪）
-未实现：史莱姆合体、遗物、事件房、卡牌升级（都不影响这一版的骨架验证）
+         docs/10-design/characters/角色2-检索展开.md、角色3-骰子.md
+未实现：遗物、事件房、卡牌升级、敌怪随圈数变强（都不影响这一版的骨架验证）
 """
 
 import random
@@ -144,6 +145,54 @@ CARDS = {
                  "ops": [("power", "灵魂之力")]},
     "引导": {"kind": "能力", "owner": 2, "text": "回合开始从抽牌堆选 1 张",
              "ops": [("power", "引导")]},
+
+    # ================= 角色 3 · 骰子 =================
+    # —— 初始 ——
+    "大乐透": {"kind": "攻击", "owner": 3, "no_reward": True,
+               "text": "掷骰：奇数则全体 50", "ops": [("dice_lottery", 50)]},
+
+    # —— 攻击 ——
+    "强运之踢": {"kind": "攻击", "owner": 3, "text": "掷骰：奇数打 10，偶数防 6",
+                 "ops": [("dice_gamble", 10, 6)]},
+    "厄运": {"kind": "攻击", "owner": 3, "text": "打 12，丢 1 张手牌",
+             "ops": [("dmg", 12), ("discard_choose", 1)]},
+    "旋转骰子": {"kind": "攻击", "owner": 3, "text": "掷骰：伤害 = 点数×3",
+                 "ops": [("dice_spin", 3)]},
+    "水银打击": {"kind": "攻击", "owner": 3, "text": "打 12 抽 1",
+                 "ops": [("dmg", 12), ("draw", 1)]},
+    "飞盘": {"kind": "攻击", "owner": 3, "text": "打 10，弃牌堆 1 张放回抽牌堆顶",
+             "ops": [("dmg", 10), ("discard_to_top",)]},
+    "孤注一掷": {"kind": "攻击", "owner": 3, "text": "掷骰：为 6 则全体 你打出牌数×6",
+                 "ops": [("dice_allin", 6)]},
+    "上上签": {"kind": "攻击", "owner": 3, "text": "打 10（每次入手 +6）",
+               "ops": [("upsign",)]},
+    "败者咆哮": {"kind": "攻击", "owner": 3, "text": "全体 8 并虚弱 2",
+                 "ops": [("dmg_all", 8), ("weak_all", 2)]},
+
+    # —— 技能 ——
+    "转运": {"kind": "技能", "owner": 3, "text": "指定下一次掷骰的点数",
+             "ops": [("set_next_roll",)]},
+    "命运之轮": {"kind": "技能", "owner": 3, "text": "防 8，抽 2，打 8",
+                 "ops": [("block", 8), ("draw", 2), ("dmg", 8)]},
+    "操纵": {"kind": "技能", "owner": 3, "text": "抽 3，丢 1 张手牌",
+             "ops": [("draw", 3), ("discard_choose", 1)]},
+    "弃子": {"kind": "技能", "owner": 3, "text": "被丢弃时：获得 12 格挡",
+             "ops": [("noop",)]},
+    "干扰": {"kind": "技能", "owner": 3, "text": "掷骰：奇数则全体敌人意图失效",
+             "ops": [("dice_disrupt",)]},
+    "欺骗": {"kind": "技能", "owner": 3, "text": "把一张手牌变成你拥有的另一张牌",
+             "ops": [("swap_card",)]},
+    "暴涨": {"kind": "技能", "owner": 3, "text": "怒气 +10", "ops": [("rage", 10)]},
+
+    # —— 能力 ——
+    "水银之蛇": {"kind": "能力", "owner": 3, "text": "每打出 6 张牌得一次指定骰子",
+                 "ops": [("power", "水银之蛇")]},
+    "贫疫": {"kind": "能力", "owner": 3, "text": "每次攻击使该敌人力量 -1",
+             "ops": [("power", "贫疫")]},
+    "金骰": {"kind": "能力", "owner": 3, "text": "每次掷骰对敌人造成 6 伤",
+             "ops": [("power", "金骰")]},
+    "大吉": {"kind": "能力", "owner": 3, "text": "每次掷骰获得 点数×2 格挡",
+             "ops": [("power", "大吉")]},
 }
 
 # 角色表。draw 是每回合抽几张（角色能力已算进去），deck 是初始卡组。
@@ -154,7 +203,14 @@ CHARS = {
     2: {"name": "检索展开", "hp": 40, "draw": 5,
         "deck": ["打击"] * 3 + ["防御"] * 3 + ["歌咏", "火球", "冰球", "风球"],
         "ability": "回合结束可以保留一张手牌"},
+    3: {"name": "骰子", "hp": 45, "draw": 5,
+        "deck": ["打击"] * 5 + ["防御"] * 5 + ["大乐透"],
+        "ability": "回合开始从卡池任选一张加入手牌"},
 }
+
+# 角色 3 的骰子：点数 1-6，奇数=1/3/5。指定机会来自 转运 与 水银之蛇。
+DICE_FACES = (1, 2, 3, 4, 5, 6)
+CHAR3_POOL = [c for c in CARDS if CARDS[c].get("owner") == 3 and c != "大乐透"]
 
 # 四种球，以及两两组合生成的牌（同一回合内凑齐就入手，每回合各一次）
 BALLS = ("火球", "冰球", "风球", "土球")
@@ -175,7 +231,7 @@ REWARD_POOL = [c for c in CARDS if c not in ("打击", "防御", "重击")
 def E(name, hp, intents, kind=None):
     return {"name": name, "hp": hp, "max_hp": hp, "block": 0, "strength": 0,
             "rage": 0, "bleed": 0, "burn": 0, "weak": 0, "frozen": False,
-            "i": 0, "intents": intents, "kind": kind}
+            "stunned": False, "i": 0, "intents": intents, "kind": kind}
 
 
 # 意图格式：("atk", 伤害, 次数) / ("str", n) / ("blk", n) / ("debuff", 名称)
@@ -347,6 +403,75 @@ def choose_cards(prompt, items, n, allow_skip=False):
         print(f"    ✗ 要选 {n} 个不重复的序号")
 
 
+def add_to_hand(player, name):
+    """统一的「入手」入口：上上签每次入手 +6 伤害。"""
+    if len(player.hand) >= MAX_HAND:
+        return False
+    player.hand.append(name)
+    if name == "上上签":
+        player.upsign_bonus += 6
+    return True
+
+
+def choose_pool(prompt, items):
+    """角色 3 开局卡池选牌：四列紧凑显示，回车跳过。"""
+    if not items:
+        return None
+    if _CTX["policy"] is not None:
+        atk = [c for c in items if CARDS[c]["kind"] == "攻击"]
+        return random.choice(atk or items)
+    print(f"\n  {prompt}")
+    for i in range(0, len(items), 4):
+        row = items[i:i + 4]
+        print("   " + "   ".join(f"{i + j + 1}.{c}" for j, c in enumerate(row)))
+    while True:
+        raw = input("  选序号（回车跳过）> ").strip()
+        if not raw:
+            return None
+        if raw.isdigit() and 1 <= int(raw) <= len(items):
+            return items[int(raw) - 1]
+        print("    ✗ 输序号")
+
+
+def choose_face(prompt):
+    """指定骰子点数：返回 1-6，回车返回 None（不指定）。"""
+    if _CTX["policy"] is not None:
+        return 6
+    raw = input(f"  {prompt}（1-6，回车不指定）> ").strip()
+    if raw.isdigit() and 1 <= int(raw) <= 6:
+        return int(raw)
+    return None
+
+
+def roll_die(player, enemies, log):
+    """掷一颗 D6。会消耗指定机会，并触发「金骰」「大吉」。"""
+    face = None
+    if player.next_roll is not None:
+        face = player.next_roll
+        player.next_roll = None
+        log.append(f"  骰子：{face}（转运指定）")
+    elif player.dice_charges > 0:
+        v = choose_face("水银之蛇：指定这次的点数")
+        if v is not None:
+            face = v
+            player.dice_charges -= 1
+            log.append(f"  骰子：{face}（水银之蛇指定）")
+    if face is None:
+        face = random.randint(1, 6)
+        log.append(f"  骰子：{face}")
+    player.dice_rolled += 1
+    if "金骰" in player.powers:
+        target = next((e for e in enemies if e["hp"] > 0), None)
+        if target:
+            d = attack_enemy(player, target, 6, log)
+            log.append(f"  ✦ 金骰：{target['name']} 受到 {d} 点伤害")
+    if "大吉" in player.powers:
+        before = player.block
+        player.gain_block(face * 2)
+        log.append(f"  ✦ 大吉：获得 {player.block - before} 点格挡")
+    return face
+
+
 class Player:
     def __init__(self, char=1, deck=None):
         if isinstance(char, list):        # 兼容 Player(卡组列表) 的旧写法
@@ -376,6 +501,12 @@ class Player:
         self.entangle = 0
         self.balls_played = set()      # 本回合打出过的球（凑组合用）
         self.combo_done = set()        # 本回合已经生成过的组合牌
+        # 角色 3：骰子
+        self.next_roll = None          # 指定的下一次掷骰点数
+        self.dice_charges = 0          # 剩余「指定点数」机会（水银之蛇给的）
+        self.dice_rolled = 0           # 本局掷骰次数（统计用）
+        self.upsign_bonus = 0          # 上上签：每次入手 +6
+        self.battle_cards = 0          # 本场战斗打出的牌数（孤注一掷用）
         self.draw_pile, self.hand, self.discard, self.exhaust = [], [], [], []
 
     # —— 牌堆 ——
@@ -387,6 +518,8 @@ class Player:
         self.entangle = 0
         self.thorns = False
         self.double_next = False
+        self.battle_cards = 0
+        self.next_roll = None
 
     def draw(self, n, log=None):
         got = 0
@@ -399,7 +532,7 @@ class Player:
                 random.shuffle(self.draw_pile)
             if len(self.hand) >= MAX_HAND:
                 break
-            self.hand.append(self.draw_pile.pop())
+            add_to_hand(self, self.draw_pile.pop())
             got += 1
         return got
 
@@ -439,6 +572,18 @@ class Player:
             if enemies:
                 print("  ✦ 灵魂之力：全体 9 伤")
 
+        # 角色 3：回合开始从卡池任选一张入手
+        if self.char == 3:
+            if _CTX["policy"] is None and enemies:
+                alive = "、".join(f"{e['name']}({max(0, e['hp'])})"
+                                 for e in enemies if e["hp"] > 0)
+                print(f"\n  当前：生命 {max(0, self.hp)}/{self.max_hp} · "
+                      f"体力 {self.stamina} · 敌人 {alive}")
+            pick = choose_pool("宿命：从卡池里加一张牌进手牌", CHAR3_POOL)
+            if pick:
+                add_to_hand(self, pick)
+                print(f"  ✦ 宿命：{pick} 入手")
+
     def end_turn(self):
         keep = None
         if self.char == 2 and self.hand:
@@ -446,7 +591,12 @@ class Player:
                                allow_skip=True)
             if idx:
                 keep = self.hand.pop(idx[0])
-        self.discard.extend(self.hand)
+        for c in self.hand:
+            self.discard.append(c)
+            if c == "弃子":
+                before = self.block
+                self.gain_block(12)
+                print(f"  ✦ 弃子被丢弃：获得 {self.block - before} 点格挡")
         self.hand = [keep] if keep is not None else []
 
     # —— 数值 ——
@@ -503,6 +653,9 @@ def attack_enemy(player, enemy, base, log):
                 player.block += 1
         if "刺伤" in player.powers:
             enemy["bleed"] += 1
+        if "贫疫" in player.powers:
+            enemy["strength"] -= 1
+            log.append(f"  ✦ 贫疫：{enemy['name']} 力量 -1（现 {enemy['strength']}）")
     return dealt
 
 
@@ -609,7 +762,12 @@ def play_card(player, name, enemies, log):
                 if player.hand:
                     idx = choose_cards("丢掉手牌（进弃牌堆）", player.hand, op[1])
                     for i in sorted(idx, reverse=True):
-                        player.discard.append(player.hand.pop(i))
+                        c = player.hand.pop(i)
+                        player.discard.append(c)
+                        if c == "弃子":
+                            before = player.block
+                            player.gain_block(12)
+                            log.append(f"  ✦ 弃子被丢弃：获得 {player.block - before} 点格挡")
                     log.append(f"丢掉 {len(idx)} 张")
                 else:
                     log.append("手里没牌可丢")
@@ -661,6 +819,100 @@ def play_card(player, name, enemies, log):
                     d = attack_enemy(player, target, base, log)
                     log.append(f"元素打击（{' + '.join(pick)}）{base} → 造成 {d} 点伤害")
 
+            # —— 角色 3 · 骰子 ——
+            elif k == "dice_lottery":
+                face = roll_die(player, enemies, log)
+                if face % 2 == 1:
+                    log.append(f"  大乐透中奖（{face} 是奇数）：全体 {op[1]} 伤")
+                    for e in list(enemies):
+                        if e["hp"] > 0:
+                            d = attack_enemy(player, e, op[1], log)
+                            log.append(f"  {e['name']} 受到 {d} 点伤害")
+                else:
+                    log.append(f"  大乐透没中（{face} 是偶数）")
+            elif k == "dice_gamble":
+                face = roll_die(player, enemies, log)
+                if face % 2 == 1:
+                    target = next((e for e in enemies if e["hp"] > 0), None)
+                    if target:
+                        d = attack_enemy(player, target, op[1], log)
+                        log.append(f"  强运之踢命中：{target['name']} 受到 {d} 点伤害")
+                else:
+                    before = player.block
+                    player.gain_block(op[2])
+                    log.append(f"  强运之踢落空，转为格挡：获得 {player.block - before} 点")
+            elif k == "dice_spin":
+                face = roll_die(player, enemies, log)
+                target = next((e for e in enemies if e["hp"] > 0), None)
+                if target:
+                    d = attack_enemy(player, target, face * op[1], log)
+                    log.append(f"  旋转骰子 {face}×{op[1]}：{target['name']} 受到 {d} 点伤害")
+            elif k == "dice_allin":
+                face = roll_die(player, enemies, log)
+                if face == op[1]:
+                    n = player.battle_cards + 1     # 算上正在打出的这张
+                    log.append(f"  孤注一掷命中！本场已打出 {n} 张 → 全体 {n * 6} 伤")
+                    for e in list(enemies):
+                        if e["hp"] > 0:
+                            d = attack_enemy(player, e, n * 6, log)
+                            log.append(f"  {e['name']} 受到 {d} 点伤害")
+                else:
+                    log.append(f"  孤注一掷落空（{face}）")
+            elif k == "dice_disrupt":
+                face = roll_die(player, enemies, log)
+                if face % 2 == 1:
+                    for e in enemies:
+                        if e["hp"] > 0:
+                            e["stunned"] = True
+                    log.append("  干扰成功：所有敌人本回合意图失效")
+                else:
+                    log.append(f"  干扰没成功（{face}）")
+            elif k == "set_next_roll":
+                v = choose_face("指定下一次掷骰的点数")
+                if v is None:
+                    v = random.randint(1, 6)
+                    log.append(f"  没有指定，这次随机成 {v}")
+                else:
+                    log.append(f"  下一次掷骰固定为 {v}")
+                player.next_roll = v
+            elif k == "discard_to_top":
+                if player.discard:
+                    idx = choose_cards("把弃牌堆的一张放到抽牌堆顶", player.discard, 1)
+                    if idx:
+                        c = player.discard.pop(idx[0])
+                        player.draw_pile.append(c)
+                        log.append(f"  {c} 放回抽牌堆顶")
+                else:
+                    log.append("  弃牌堆是空的")
+            elif k == "upsign":
+                base = 10 + player.upsign_bonus
+                target = next((e for e in enemies if e["hp"] > 0), None)
+                if target:
+                    d = attack_enemy(player, target, base, log)
+                    log.append(f"  上上签 {base}（加成 +{player.upsign_bonus}）→ "
+                               f"{target['name']} 受到 {d} 点伤害")
+            elif k == "weak_all":
+                for e in enemies:
+                    if e["hp"] > 0:
+                        e["weak"] += op[1]
+                log.append(f"  全体虚弱 +{op[1]}")
+            elif k == "swap_card":
+                if player.hand:
+                    idx = choose_cards("把哪张手牌换掉", player.hand, 1)
+                    old = player.hand.pop(idx[0])
+                    owned = sorted({c for c in player.deck + player.hand + [old]
+                                    if c not in ("欺骗", old)})
+                    if owned:
+                        ti = choose_cards("变成你拥有的哪一张", owned, 1)
+                        new = owned[ti[0]]
+                        player.hand.append(new)
+                        log.append(f"  欺骗：{old} → {new}")
+                    else:
+                        player.hand.append(old)
+                        log.append("  没有可以变的目标")
+            elif k == "noop":
+                pass
+
     # 球类卡牌打出后，检查两两组合
     if name in BALLS:
         player.balls_played.add(name)
@@ -671,10 +923,18 @@ def play_card(player, name, enemies, log):
                 log.append(f"元素共鸣：{gen} 加入手牌")
 
     player.cards_played += 1
+    player.battle_cards += 1
+    if "水银之蛇" in player.powers and player.battle_cards % 6 == 0:
+        player.dice_charges += 1
+        log.append("  ✦ 水银之蛇：获得一次指定骰子点数的机会")
 
 
 def enemy_act(player, enemy, log):
     if enemy["hp"] <= 0:
+        return
+    if enemy.get("stunned"):
+        enemy["stunned"] = False
+        log.append(f"  {enemy['name']} 的意图被打乱，本回合不行动")
         return
     if enemy.get("frozen"):
         enemy["frozen"] = False
@@ -694,7 +954,7 @@ def apply_intent(player, enemy, it, log):
     if k == "atk":
         dmg, times = it[1], it[2]
         for _ in range(times):
-            d = dmg + enemy["strength"]
+            d = max(0, dmg + enemy["strength"])   # 贫疫可以把它压到 0
             if enemy["weak"] > 0:
                 d //= 2
                 enemy["weak"] -= 1
@@ -724,7 +984,7 @@ def apply_intent(player, enemy, it, log):
             player._vuln_next = 1
         log.append(f"  {enemy['name']} 对你施加 {it[1]}")
     elif k == "drain":
-        taken, _ = player.take_damage(it[1] + enemy["strength"])
+        taken, _ = player.take_damage(max(0, it[1] + enemy["strength"]))
         enemy["hp"] = min(enemy["max_hp"], enemy["hp"] + taken)
         log.append(f"  {enemy['name']} 吸取 {it[1]} 血，回复 {taken} 点生命")
     elif k == "rage":
@@ -764,6 +1024,12 @@ def show_state(player, enemies, turn):
         st.append("脆弱")
     if player.powers:
         st.append("能力：" + "/".join(sorted(player.powers)))
+    if player.dice_charges:
+        st.append(f"指定骰子 ×{player.dice_charges}")
+    if player.next_roll is not None:
+        st.append(f"下次骰子 = {player.next_roll}")
+    if player.upsign_bonus:
+        st.append(f"上上签 +{player.upsign_bonus}")
     print("  " + ("　".join(st) if st else "无状态"))
     print(hr())
     for idx, e in enumerate(enemies, 1):
@@ -781,6 +1047,8 @@ def show_state(player, enemies, turn):
             extra.append(f"虚弱{e['weak']}")
         if e.get("frozen"):
             extra.append("冻结")
+        if e.get("stunned"):
+            extra.append("意图失效")
         print(f"  [{idx}] {e['name']}  {max(0, e['hp'])}/{e['max_hp']} "
               f"意图：{intent_text(it)}" + (f"  ({', '.join(extra)})" if extra else ""))
     print(hr())
@@ -948,6 +1216,9 @@ CARDS_HELP = """
   灼烧      你的回合结束时发作，每层掉 1 血（有「烈焰」则每层 4 血），层数一直保留
   冻结      该敌人这一回合不行动，触发一次后消失
   元素共鸣  同一回合打出 火球+冰球 → 蓝火球；火球+风球 → 火龙卷；冰球+风球 → 冰暴
+  骰子      掷一颗 1-6 的骰子，奇数 = 1/3/5。有的牌只在奇数/偶数/6 时生效
+  指定骰子  转运、水银之蛇 可以锁定下一次掷骰的点数
+  弃子      这张牌从手牌进弃牌堆时（被丢、回合结束丢掉），给 12 点格挡
 """
 
 
