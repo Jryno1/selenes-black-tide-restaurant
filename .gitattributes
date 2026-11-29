@@ -17,6 +17,8 @@
 # ---- 大文件走 Git LFS ----
 # 首个 clone 后需 `git lfs install` 一次；GitHub Desktop 自带。
 *.psd     filter=lfs diff=lfs merge=lfs -text
+*.sai     filter=lfs diff=lfs merge=lfs -text
+*.sai2    filter=lfs diff=lfs merge=lfs -text
 *.psb     filter=lfs diff=lfs merge=lfs -text
 *.aseprite filter=lfs diff=lfs merge=lfs -text
 *.ase     filter=lfs diff=lfs merge=lfs -text
