@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 1100" width="460" height="1100" font-family="WenQuanYi Zen Hei, Noto Sans CJK SC, sans-serif">
+<rect width="460" height="1100" fill="#1c1b22"/>
+<text x="230.0" y="26" fill="#e8e6ef" font-size="15" text-anchor="middle">示例地图（黄线=绕路型走法，前 14 层）</text>
+<circle cx="230" cy="1060" r="17" fill="none" stroke="#b9a3ff" stroke-width="2"/>
+<text x="230" y="1064" fill="#b9a3ff" font-size="13" text-anchor="middle">☆</text>
+<text x="258" y="1064" fill="#b9a3ff" font-size="12">魔法阵（出发点）</text>
+<line x1="230" y1="1043" x2="230" y2="976" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="1043" x2="370" y2="976" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="944" x2="90" y2="906" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="944" x2="230" y2="906" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="944" x2="370" y2="906" stroke="#ffd166" stroke-width="4"/>
+<line x1="90" y1="874" x2="90" y2="836" stroke="#555266" stroke-width="2"/>
+<line x1="90" y1="874" x2="230" y2="836" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="874" x2="230" y2="836" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="874" x2="370" y2="836" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="874" x2="230" y2="836" stroke="#ffd166" stroke-width="4"/>
+<line x1="370" y1="874" x2="370" y2="836" stroke="#555266" stroke-width="2"/>
+<line x1="90" y1="804" x2="90" y2="766" stroke="#555266" stroke-width="2"/>
+<line x1="90" y1="804" x2="230" y2="766" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="804" x2="90" y2="766" stroke="#ffd166" stroke-width="4"/>
+<line x1="230" y1="804" x2="230" y2="766" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="804" x2="230" y2="766" stroke="#555266" stroke-width="2"/>
+<line x1="90" y1="734" x2="230" y2="696" stroke="#ffd166" stroke-width="4"/>
+<line x1="230" y1="734" x2="230" y2="696" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="734" x2="370" y2="696" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="664" x2="90" y2="626" stroke="#ffd166" stroke-width="4"/>
+<line x1="370" y1="664" x2="230" y2="626" stroke="#555266" stroke-width="2"/>
+<line x1="90" y1="594" x2="90" y2="556" stroke="#555266" stroke-width="2"/>
+<line x1="90" y1="594" x2="230" y2="556" stroke="#ffd166" stroke-width="4"/>
+<line x1="230" y1="594" x2="230" y2="556" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="594" x2="370" y2="556" stroke="#555266" stroke-width="2"/>
+<line x1="90" y1="524" x2="230" y2="486" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="524" x2="230" y2="486" stroke="#ffd166" stroke-width="4"/>
+<line x1="370" y1="524" x2="230" y2="486" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="524" x2="370" y2="486" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="454" x2="230" y2="416" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="454" x2="370" y2="416" stroke="#ffd166" stroke-width="4"/>
+<line x1="370" y1="454" x2="370" y2="416" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="384" x2="230" y2="346" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="384" x2="230" y2="346" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="384" x2="370" y2="346" stroke="#ffd166" stroke-width="4"/>
+<line x1="230" y1="314" x2="230" y2="276" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="314" x2="370" y2="276" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="314" x2="230" y2="276" stroke="#ffd166" stroke-width="4"/>
+<line x1="230" y1="244" x2="230" y2="206" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="244" x2="90" y2="206" stroke="#ffd166" stroke-width="4"/>
+<line x1="230" y1="244" x2="370" y2="206" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="244" x2="230" y2="206" stroke="#555266" stroke-width="2"/>
+<line x1="90" y1="174" x2="230" y2="136" stroke="#ffd166" stroke-width="4"/>
+<line x1="230" y1="174" x2="90" y2="136" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="174" x2="370" y2="136" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="174" x2="230" y2="136" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="174" x2="370" y2="136" stroke="#555266" stroke-width="2"/>
+<line x1="90" y1="104" x2="90" y2="66" stroke="#555266" stroke-width="2"/>
+<line x1="230" y1="104" x2="90" y2="66" stroke="#ffd166" stroke-width="4"/>
+<line x1="230" y1="104" x2="230" y2="66" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="104" x2="230" y2="66" stroke="#555266" stroke-width="2"/>
+<line x1="370" y1="104" x2="370" y2="66" stroke="#555266" stroke-width="2"/>
+<circle cx="230" cy="960" r="16" fill="#7a8b99" stroke="#1c1b22" stroke-width="2"/>
+<text x="230" y="965" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">弱</text>
+<circle cx="370" cy="960" r="16" fill="#7a8b99" stroke="#ffd166" stroke-width="4"/>
+<text x="370" y="965" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">弱</text>
+<text x="14" y="965" fill="#8a879a" font-size="11">1</text>
+<circle cx="90" cy="890" r="16" fill="#7a8b99" stroke="#1c1b22" stroke-width="2"/>
+<text x="90" y="895" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">弱</text>
+<circle cx="230" cy="890" r="16" fill="#7a8b99" stroke="#1c1b22" stroke-width="2"/>
+<text x="230" y="895" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">弱</text>
+<circle cx="370" cy="890" r="16" fill="#7a8b99" stroke="#ffd166" stroke-width="4"/>
+<text x="370" y="895" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">弱</text>
+<text x="14" y="895" fill="#8a879a" font-size="11">2</text>
+<circle cx="90" cy="820" r="16" fill="#7a8b99" stroke="#1c1b22" stroke-width="2"/>
+<text x="90" y="825" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">弱</text>
+<circle cx="230" cy="820" r="16" fill="#8f7aa8" stroke="#ffd166" stroke-width="4"/>
+<text x="230" y="825" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">三</text>
+<circle cx="370" cy="820" r="16" fill="#8f7aa8" stroke="#1c1b22" stroke-width="2"/>
+<text x="370" y="825" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">三</text>
+<text x="14" y="825" fill="#8a879a" font-size="11">3</text>
+<circle cx="90" cy="750" r="16" fill="#7a8b99" stroke="#ffd166" stroke-width="4"/>
+<text x="90" y="755" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">弱</text>
+<circle cx="230" cy="750" r="16" fill="#7a8b99" stroke="#1c1b22" stroke-width="2"/>
+<text x="230" y="755" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">弱</text>
+<text x="14" y="755" fill="#8a879a" font-size="11">4</text>
+<circle cx="230" cy="680" r="16" fill="#7a8b99" stroke="#ffd166" stroke-width="4"/>
+<text x="230" y="685" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">弱</text>
+<circle cx="370" cy="680" r="16" fill="#d4a72c" stroke="#1c1b22" stroke-width="2"/>
+<text x="370" y="685" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">商</text>
+<text x="14" y="685" fill="#8a879a" font-size="11">5</text>
+<circle cx="90" cy="610" r="16" fill="#c47a3d" stroke="#ffd166" stroke-width="4"/>
+<text x="90" y="615" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">强</text>
+<circle cx="230" cy="610" r="16" fill="#2e86ab" stroke="#1c1b22" stroke-width="2"/>
+<text x="230" y="615" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">?</text>
+<text x="14" y="615" fill="#8a879a" font-size="11">6</text>
+<circle cx="90" cy="540" r="20" fill="#6b1d1d" stroke="#1c1b22" stroke-width="2"/>
+<text x="90" y="545" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">B</text>
+<circle cx="230" cy="540" r="16" fill="#2e86ab" stroke="#ffd166" stroke-width="4"/>
+<text x="230" y="545" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">?</text>
+<circle cx="370" cy="540" r="16" fill="#d4a72c" stroke="#1c1b22" stroke-width="2"/>
+<text x="370" y="545" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">商</text>
+<line x1="20" y1="574" x2="440" y2="574" stroke="#3a3748" stroke-dasharray="4 4"/>
+<text x="14" y="545" fill="#8a879a" font-size="11">7</text>
+<circle cx="230" cy="470" r="16" fill="#c47a3d" stroke="#ffd166" stroke-width="4"/>
+<text x="230" y="475" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">强</text>
+<circle cx="370" cy="470" r="16" fill="#2e86ab" stroke="#1c1b22" stroke-width="2"/>
+<text x="370" y="475" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">?</text>
+<text x="14" y="475" fill="#8a879a" font-size="11">8</text>
+<circle cx="230" cy="400" r="16" fill="#8f7aa8" stroke="#1c1b22" stroke-width="2"/>
+<text x="230" y="405" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">三</text>
+<circle cx="370" cy="400" r="16" fill="#2e86ab" stroke="#ffd166" stroke-width="4"/>
+<text x="370" y="405" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">?</text>
+<text x="14" y="405" fill="#8a879a" font-size="11">9</text>
+<circle cx="230" cy="330" r="16" fill="#8f7aa8" stroke="#1c1b22" stroke-width="2"/>
+<text x="230" y="335" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">三</text>
+<circle cx="370" cy="330" r="16" fill="#8f7aa8" stroke="#ffd166" stroke-width="4"/>
+<text x="370" y="335" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">三</text>
+<text x="14" y="335" fill="#8a879a" font-size="11">10</text>
+<circle cx="230" cy="260" r="16" fill="#c47a3d" stroke="#ffd166" stroke-width="4"/>
+<text x="230" y="265" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">强</text>
+<circle cx="370" cy="260" r="16" fill="#d4a72c" stroke="#1c1b22" stroke-width="2"/>
+<text x="370" y="265" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">商</text>
+<text x="14" y="265" fill="#8a879a" font-size="11">11</text>
+<circle cx="90" cy="190" r="16" fill="#2e86ab" stroke="#ffd166" stroke-width="4"/>
+<text x="90" y="195" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">?</text>
+<circle cx="230" cy="190" r="16" fill="#8f7aa8" stroke="#1c1b22" stroke-width="2"/>
+<text x="230" y="195" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">三</text>
+<circle cx="370" cy="190" r="16" fill="#8f7aa8" stroke="#1c1b22" stroke-width="2"/>
+<text x="370" y="195" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">三</text>
+<text x="14" y="195" fill="#8a879a" font-size="11">12</text>
+<circle cx="90" cy="120" r="16" fill="#c0392b" stroke="#1c1b22" stroke-width="2"/>
+<text x="90" y="125" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">精</text>
+<circle cx="230" cy="120" r="16" fill="#8f7aa8" stroke="#ffd166" stroke-width="4"/>
+<text x="230" y="125" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">三</text>
+<circle cx="370" cy="120" r="16" fill="#2e86ab" stroke="#1c1b22" stroke-width="2"/>
+<text x="370" y="125" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">?</text>
+<text x="14" y="125" fill="#8a879a" font-size="11">13</text>
+<circle cx="90" cy="50" r="16" fill="#2e86ab" stroke="#ffd166" stroke-width="4"/>
+<text x="90" y="55" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">?</text>
+<circle cx="230" cy="50" r="16" fill="#2e86ab" stroke="#1c1b22" stroke-width="2"/>
+<text x="230" y="55" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">?</text>
+<circle cx="370" cy="50" r="20" fill="#6b1d1d" stroke="#1c1b22" stroke-width="2"/>
+<text x="370" y="55" fill="#fff" font-size="14" text-anchor="middle" font-weight="bold">B</text>
+<line x1="20" y1="84" x2="440" y2="84" stroke="#3a3748" stroke-dasharray="4 4"/>
+<text x="14" y="55" fill="#8a879a" font-size="11">14</text>
+<circle cx="300" cy="870" r="7" fill="#7a8b99"/><text x="314" y="874" fill="#cfcce0" font-size="12">弱怪</text>
+<circle cx="300" cy="892" r="7" fill="#8f7aa8"/><text x="314" y="896" fill="#cfcce0" font-size="12">三小只</text>
+<circle cx="300" cy="914" r="7" fill="#c47a3d"/><text x="314" y="918" fill="#cfcce0" font-size="12">强怪</text>
+<circle cx="300" cy="936" r="7" fill="#c0392b"/><text x="314" y="940" fill="#cfcce0" font-size="12">精英</text>
+<circle cx="300" cy="958" r="7" fill="#6b1d1d"/><text x="314" y="962" fill="#cfcce0" font-size="12">Boss</text>
+<circle cx="300" cy="980" r="7" fill="#2e86ab"/><text x="314" y="984" fill="#cfcce0" font-size="12">问号事件</text>
+<circle cx="300" cy="1002" r="7" fill="#d4a72c"/><text x="314" y="1006" fill="#cfcce0" font-size="12">商店(待定)</text>
+</svg>
