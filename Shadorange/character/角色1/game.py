@@ -40,6 +40,7 @@ START_HP = 50            # 角色 1 初始生命
 DRAW_PER_TURN = 6        # 5 张基础 + 角色能力 1 张
 MAX_HAND = 10
 CYCLE = 7                # 7 层一个循环，层数本身无上限
+GOLD_START = 50          # 开局金币
 
 # ---------------------------------------------------------------- 卡库
 
@@ -135,6 +136,11 @@ CARDS = {
              "ops": [("transform",)]},
     "元素风暴": {"kind": "技能", "owner": 2, "text": "抽牌堆与弃牌堆的球全部入手",
                  "ops": [("storm",)]},
+    "冰甲": {"kind": "技能", "owner": 2, "text": "防 7；手牌中有冰球时防 14",
+             "ops": [("block_ice", 7, 7)]},
+    "土墙": {"kind": "技能", "owner": 2, "text": "防 13", "ops": [("block", 13)]},
+    "汲取": {"kind": "技能", "owner": 2, "text": "回复 抽牌堆+手牌+弃牌堆里带「球」的卡数 ×2 生命",
+             "ops": [("heal_balls", 2)]},
 
     # —— 能力 ——
     "魔典": {"kind": "能力", "owner": 2, "text": "回合开始随机一张球入手",
@@ -195,6 +201,12 @@ CARDS = {
              "ops": [("power", "金骰")]},
     "大吉": {"kind": "能力", "owner": 3, "text": "每次掷骰获得 点数×2 格挡",
              "ops": [("power", "大吉")]},
+
+    # ================= 事件特有卡 =================
+    # 只从「湖」事件拿到，不进奖励池。
+    "漩涡": {"kind": "攻击", "owner": 0, "no_reward": True,
+             "text": "打 30，敌人眩晕 1 回合（意图延迟）",
+             "ops": [("dmg", 30), ("stun",)]},
 }
 
 # 角色表。draw 是每回合抽几张（角色能力已算进去），deck 是初始卡组。
@@ -242,6 +254,7 @@ RARITY = {
     "土球": "白", "杖击": "白", "元素打击": "蓝",
     "聚气": "白", "散气": "白", "置换": "蓝", "分解": "蓝", "变形": "蓝",
     "元素风暴": "金",
+    "冰甲": "白", "土墙": "白", "汲取": "金",
     "魔典": "蓝", "注能": "金", "烈焰": "蓝", "灵魂之力": "蓝", "引导": "金",
     # —— 角色 3 · 骰子 ——
     "强运之踢": "白", "厄运": "白", "旋转骰子": "白", "水银打击": "白",
@@ -250,6 +263,8 @@ RARITY = {
     "暴涨": "蓝", "金骰": "蓝",
     "孤注一掷": "金", "转运": "金", "欺骗": "金",
     "水银之蛇": "金", "贫疫": "金", "大吉": "金",
+    # —— 事件特有 ——
+    "漩涡": "金",
 }
 for _name, _r in RARITY.items():
     CARDS[_name]["rarity"] = _r
@@ -269,6 +284,7 @@ COSTS = {
     "蓝火球": 1, "火龙卷": 1, "冰暴": 1,
     "土球": 1, "杖击": 1, "元素打击": 3,
     "聚气": 1, "散气": 1, "置换": 2, "分解": 2, "变形": 1, "元素风暴": 3,
+    "冰甲": 1, "土墙": 2, "汲取": 2,
     "魔典": 2, "注能": 2, "烈焰": 2, "灵魂之力": 1, "引导": 2,
     # —— 角色 3 ——
     "大乐透": 4,
@@ -276,6 +292,7 @@ COSTS = {
     "孤注一掷": 4, "上上签": 1, "败者咆哮": 2,
     "转运": 3, "命运之轮": 2, "操纵": 1, "弃子": 1, "干扰": 3, "欺骗": 3, "暴涨": 1,
     "水银之蛇": 4, "贫疫": 3, "金骰": 3, "大吉": 3,
+    "漩涡": 1,
 }
 for _name, _c in COSTS.items():
     CARDS[_name]["cost"] = _c
@@ -291,9 +308,9 @@ def card_cost(player, name):
 
 RARITY_MARK = {"白": "▢", "蓝": "◆", "金": "★"}
 
-# 初始牌 / 共鸣产物：永远不进掉落池
+# 初始牌 / 共鸣产物 / 事件特有牌：永远不进掉落池
 NOT_IN_POOL = ("打击", "防御", "重击", "歌咏", "大乐透",
-               "火球", "冰球", "风球", "蓝火球", "火龙卷", "冰暴")
+               "火球", "冰球", "风球", "蓝火球", "火龙卷", "冰暴", "漩涡")
 for _name in NOT_IN_POOL:
     if _name in CARDS:
         CARDS[_name].setdefault("rarity", "白")
@@ -355,28 +372,28 @@ def E(name, hp, intents, kind=None):
 
 # 意图格式：("atk", 伤害, 次数) / ("str", n) / ("blk", n) / ("debuff", 名称)
 #          / ("drain", n) / ("rage", n) / ("entangle", n) / ("multi", [子意图...])
-# 数值全部来自橙子 2026-11-28 给的怪物表，未做任何调整。
+# 数值来自橙子 2026-11-28 的怪物表，2026-12-01 整体上调过一次（见 README 表格）。
 ENEMIES = {
     # —— 弱怪 ——
-    "敌怪1": lambda: E("敌怪1", 50, [("atk", 11, 1), ("str", 5), ("atk", 16, 1)]),
-    "敌怪2": lambda: E("敌怪2", 55, [("debuff", "虚弱"), ("str", 10), ("atk", 23, 1)]),
-    "敌怪3": lambda: E("敌怪3", 45, [("multi", [("atk", 10, 1), ("blk", 5)]), ("str", 5),
-                                     ("multi", [("atk", 15, 1), ("blk", 5)])]),
+    "敌怪1": lambda: E("敌怪1", 50, [("atk", 16, 1), ("str", 5), ("atk", 21, 1)]),
+    "敌怪2": lambda: E("敌怪2", 55, [("multi", [("debuff", "虚弱"), ("str", 10)]), ("atk", 23, 1)]),
+    "敌怪3": lambda: E("敌怪3", 45, [("multi", [("atk", 13, 1), ("blk", 5)]), ("str", 5),
+                                     ("multi", [("atk", 18, 1), ("blk", 5)])]),
     # —— 强怪 ——
-    "敌怪5": lambda: E("敌怪5", 63, [("atk", 19, 1), ("multi", [("blk", 6), ("str", 5)]),
-                                     ("atk", 10, 2)]),
+    "敌怪5": lambda: E("敌怪5", 63, [("atk", 23, 1), ("multi", [("blk", 6), ("str", 5)]),
+                                     ("atk", 15, 2)]),
     "敌怪6": lambda: E("敌怪6", 60, [("multi", [("blk", 7), ("debuff", "脆弱"), ("debuff", "缓慢")]),
                                      ("multi", [("atk", 18, 1), ("rage", 3)]), ("atk", 8, 3)]),
-    "敌怪7": lambda: E("敌怪7", 50, [("atk", 3, 4), ("multi", [("drain", 9), ("rage", 2)]),
-                                     ("atk", 5, 4)]),
+    "敌怪7": lambda: E("敌怪7", 50, [("atk", 4, 4), ("multi", [("drain", 9), ("rage", 2)]),
+                                     ("atk", 6, 4)]),
     # —— 精英 ——
-    "精英1": lambda: E("精英1", 92, [("atk", 18, 1), ("str", 5), ("atk", 23, 1)]),
+    "精英1": lambda: E("精英1", 92, [("atk", 21, 1), ("str", 5), ("atk", 26, 1)]),
     # —— Boss ——
     "大树精": lambda: E("大树精", 280, [("entangle", 6), ("atk", 21, 1), ("str", 5), ("atk", 26, 1)]),
-    # —— 三小只（20 / 35 / 15）——
-    "三小只A": lambda: E("三小只·20", 20, [("atk", 9, 1), ("str", 5), ("debuff", "缓慢")]),
-    "三小只B": lambda: E("三小只·35", 35, [("debuff", "缓慢"), ("atk", 16, 1), ("atk", 6, 1)]),
-    "三小只C": lambda: E("三小只·15", 15, [("atk", 9, 1), ("str", 5), ("debuff", "缓慢")]),
+    # —— 三小只（20 / 35 / 15），两回合一轮 ——
+    "三小只A": lambda: E("三小只·20", 20, [("atk", 11, 1), ("debuff", "缓慢")]),
+    "三小只B": lambda: E("三小只·35", 35, [("str", 5), ("atk", 20, 1)]),
+    "三小只C": lambda: E("三小只·15", 15, [("debuff", "缓慢"), ("atk", 12, 1)]),
 }
 
 
@@ -465,7 +482,10 @@ def hr(ch="─", n=52):
 
 
 def bar(cur, top, width=20):
-    fill = 0 if top <= 0 else int(width * max(0, cur) / top)
+    if top <= 0:
+        return "░" * width
+    fill = int(width * max(0, cur) / top)
+    fill = max(0, min(width, fill))
     return "█" * fill + "░" * (width - fill)
 
 
@@ -596,10 +616,14 @@ class Player:
         self.thorns = False
         self.thorns_bank = 0
         self.double_next = False
-        self.powers = {}               # 能力名 -> 层数；只持续到你自己下一个回合开始
+        self.powers = {}               # 能力名 -> 层数；打出后整场战斗有效
         self.cards_played = 0
         self.dmg_counter = 0
         self.entangle = 0
+        self.gold = GOLD_START         # 金币：开局 50
+        self.relics = []               # 饰品（神秘知识等）
+        self.meat = 0                  # 怪物肉（厨房原料）
+        self.items = []                # 事件道具（魔力水晶等）
         self.balls_played = set()      # 本回合打出过的球（凑组合用）
         self.combo_done = set()        # 本回合已经生成过的组合牌
         # 角色 3：骰子
@@ -690,6 +714,11 @@ class Player:
                     e["hp"] -= 9 * n - absorbed
             if enemies:
                 print(f"  ✦ 灵魂之力：全体 {9 * n} 伤")
+
+        # 饰品：神秘知识 —— 每回合开始 +4 力量
+        if "神秘知识" in self.relics:
+            self.strength += 4
+            print("  ✦ 神秘知识：力量 +4")
 
         self.draw(self.draw_per_turn)
 
@@ -851,9 +880,14 @@ def play_card(player, name, enemies, log):
             elif k == "flat_penalty":
                 player._flat_next = max(player._flat_next, op[1])
                 log.append(f"下回合攻击 -{op[1]}")
+            elif k == "stun":
+                target = next((e for e in enemies if e["hp"] > 0), None)
+                if target:
+                    target["stunned"] = True
+                    log.append(f"{target['name']} 眩晕，意图延迟一回合")
             elif k == "power":
                 n = player.add_power(op[1])
-                log.append(f"获得能力：{op[1]} ×{n}（到你下个回合开始失效）")
+                log.append(f"获得能力：{op[1]} ×{n}（整场战斗有效）")
 
             # —— 角色 2 ——
             elif k == "burn":
@@ -950,6 +984,17 @@ def play_card(player, name, enemies, log):
                 if target:
                     d = attack_enemy(player, target, base, log)
                     log.append(f"元素打击（{' + '.join(pick)}）{base} → 造成 {d} 点伤害")
+            elif k == "block_ice":
+                has_ice = "冰球" in player.hand
+                n = op[1] + (op[2] if has_ice else 0)
+                player.gain_block(n)
+                log.append(f"冰甲：手里{'有' if has_ice else '没有'}冰球，获得 {n} 点格挡")
+            elif k == "heal_balls":
+                piles = player.hand + player.draw_pile + player.discard
+                balls = sum(1 for c in piles if c in BALLS)
+                n = balls * op[1]
+                heal(player, n)
+                log.append(f"汲取：牌堆里 {balls} 张球，回复 {n} 点生命（{player.hp}/{player.max_hp}）")
 
             # —— 角色 3 · 骰子 ——
             elif k == "dice_lottery":
@@ -1136,8 +1181,9 @@ def show_state(player, enemies, turn):
     print(hr())
     print(f"第 {turn} 回合 · 生命 {max(0, player.hp)}/{player.max_hp} "
           f"[{bar(max(0, player.hp), player.max_hp)}]")
-    print(f"体力 {player.stamina}/{RUN_STAMINA} [{bar(player.stamina, RUN_STAMINA)}]"
-          f" · 格挡 {player.block}")
+    top = max(RUN_STAMINA, player.stamina)
+    print(f"体力 {player.stamina}/{top} [{bar(player.stamina, top)}]"
+          f" · 格挡 {player.block} · 金币 {player.gold}")
     piles = f"抽牌堆 {len(player.draw_pile)} · 弃牌堆 {len(player.discard)}"
     if player.exhaust:
         piles += f" · 消耗 {len(player.exhaust)}"
@@ -1164,6 +1210,8 @@ def show_state(player, enemies, turn):
         st.append(f"下次骰子 = {player.next_roll}")
     if player.upsign_bonus:
         st.append(f"上上签 +{player.upsign_bonus}")
+    if player.relics:
+        st.append("饰品：" + "/".join(player.relics))
     print("  " + ("　".join(st) if st else "无状态"))
     print(hr())
     for idx, e in enumerate(enemies, 1):
@@ -1367,7 +1415,371 @@ CARDS_HELP = """
   弃子      这张牌从手牌进弃牌堆时（被丢、回合结束丢掉），给 12 点格挡
   稀有度    ▢ 白 / ◆ 蓝 / ★ 金；层数越高掉落的蓝、金概率越高，BOSS 战必出金卡
   费用      每张卡自带体力费用（1–4 点，写在手牌的「N体」里）；「省力」按 25% 向下取整
+  金币      开局 50，事件、商店、战斗掉落都能拿到；只能在商店和部分事件里花
+  岔路      每层 2–3 个节点可选；7 层一个 Block，每个 Block 必有一只精英和一只 Boss，
+            但同层一定留了别的节点，所以永远能绕开（绕开就没有它们的高额金币和必出金卡）
+  眩晕      该敌人这一回合不行动，意图整体延后一回合（和「冻结」的区别：冻结用完就消失）
+  饰品      神秘知识：每回合开始 +4 力量，整局有效
 """
+
+
+# ---------------------------------------------------------------- 金币 / 数值
+# 橙子 2026-11-30：开局自带 50 金币，事件、商店都用它。
+
+def heal(player, n):
+    before = player.hp
+    player.hp = min(player.max_hp, player.hp + n)
+    return player.hp - before
+
+
+def lose_hp(player, n):
+    before = player.hp
+    player.hp = max(0, player.hp - n)
+    return before - player.hp
+
+
+def add_stamina(player, n):
+    """体力有正有负；扣到 0 以下会在下一场战斗的回合开始时按「体力见底」结算。"""
+    player.stamina += n
+    return player.stamina
+
+
+def ask(player, question, options, default=0):
+    """事件里的选择。policy 模式下问策略，拿不到合法答案就用默认项。"""
+    print()
+    print(f"  {question}")
+    for i, opt in enumerate(options, 1):
+        print(f"    {i}. {opt}")
+    if _CTX["policy"] is not None:
+        cmd = _CTX["policy"](player, None)
+        if isinstance(cmd, str) and cmd.isdigit() and 1 <= int(cmd) <= len(options):
+            return int(cmd) - 1
+        return default
+    while True:
+        s = input("  >> ").strip()
+        if s.isdigit() and 1 <= int(s) <= len(options):
+            return int(s) - 1
+        print("  ✗ 输序号")
+
+
+# ---------------------------------------------------------------- 问号事件
+
+def ev_sprite(player, policy):
+    print("  一只绿精灵出现在你眼前，它似乎正在沉睡。")
+    c = ask(player, "要惊醒它吗？", ["惊醒它", "悄悄走开"])
+    if c == 0:
+        print("  精灵落荒而逃，你只捡到一点精灵尘，索性服了下去。")
+        add_stamina(player, 12)
+        got = heal(player, 5)
+        print(f"  体力 +12，生命 +{got}")
+    else:
+        print("  你悄悄走开，在附近幸运地捡到 30 金币。")
+        player.gold += 30
+        print("  金币 +30")
+
+
+def ev_lake(player, policy):
+    print("  一个大湖挡住了去路，码头上停着一艘船。")
+    c = ask(player, "要乘船吗？", ["乘船", "绕行"])
+    if c == 0:
+        print("  湖中腾起巨大漩涡，你拼尽全力划到了对岸。")
+        add_stamina(player, -15)
+        lose_hp(player, 10)
+        player.deck.append("漩涡")
+        print("  体力 -15，生命 -10，获得特有金卡「漩涡」")
+    else:
+        print("  你不敢下水，绕湖而行，从湖边的小怪身上捡了不少金币。")
+        add_stamina(player, -5)
+        player.gold += 25
+        print("  体力 -5，金币 +25")
+
+
+def ev_bbq(player, policy):
+    print("  这橡林里居然有一家烧烤摊，香味勾人。")
+    c = ask(player, "要来一串吗？", ["买一串（15 金）", "离开"])
+    if c == 0 and player.gold >= 15:
+        player.gold -= 15
+        got = heal(player, 15)
+        add_stamina(player, 20)
+        print(f"  你买了一串。金币 -15，生命 +{got}，体力 +20")
+    elif c == 0:
+        print("  你摸了摸口袋，钱不够，只能离开。")
+    else:
+        print("  你战胜了肚子里的咕咕叫。回头看时，烧烤摊已经不见了。")
+
+
+def ev_tea(player, policy):
+    print("  你误入一群穿绅士服的兔子的茶会，它们强行邀你入座。")
+    c = ask(player, "要加入吗？", ["加入", "离开"])
+    if c == 1:
+        print("  离开是不被允许的。你被按回了椅子上。")
+    print("  你被迫喝了一下午红茶，味道不错，人却被折腾得精疲力竭。")
+    got = heal(player, 12)
+    add_stamina(player, -25)
+    print(f"  生命 +{got}，体力 -25")
+
+
+def ev_goddess(player, policy):
+    print("  小河里浮出一位女神：你要这把金斧子，还是银斧子，还是铁斧子？")
+    print("  （可你明明没掉斧子。）")
+    c = ask(player, "选哪把？", ["金斧子", "银斧子", "铁斧子"])
+    if c == 0:
+        print("  「你撒谎！」她震怒了。你落荒而逃，还是挨了一下，但抱住了金斧子。")
+        player.gold += 100
+        lose_hp(player, 20)
+        print("  金币 +100，生命 -20")
+    elif c == 1:
+        print("  「你撒谎！」你落荒而逃，她没追上来。你捡到 30 金币。")
+        player.gold += 30
+        print("  金币 +30")
+    else:
+        print("  「你是个诚实的人。」她笑了，「我可以满足你一个愿望。」")
+        w = ask(player, "许什么愿？", ["移除卡组中的一张牌", "恢复 10 血"])
+        if w == 0 and player.deck:
+            idx = choose_cards("选一张移除（永久）", player.deck, 1)
+            for i in sorted(idx, reverse=True):
+                gone = player.deck.pop(i)
+                print(f"  {gone} 从卡组里消失了")
+        else:
+            got = heal(player, 10)
+            print(f"  生命 +{got}")
+
+
+def ev_beast(player, policy):
+    print("  林间躺着一具腐烂的猛兽尸体。")
+    c = ask(player, "怎么办？", ["采集", "离开"])
+    if c == 0:
+        player.meat += 30
+        print("  你割下上面的腐肉。获得 30 怪物肉（厨房原料）")
+    else:
+        player.gold += 20
+        print("  你绕开尸体走了，顺手捡到 20 金币")
+
+
+def ev_crystal(player, policy):
+    print("  岩壁上长着一簇魔力水晶，你把它挖了下来。")
+    c = ask(player, "怎么处理？", ["服下", "带走"])
+    if c == 0:
+        player.max_hp = max(1, player.max_hp - 5)
+        player.hp = min(player.hp, player.max_hp)
+        add_stamina(player, 30)
+        print("  魔力在体内涌动。生命上限 -5，体力 +30")
+    else:
+        player.items.append("魔力水晶")
+        print("  你把水晶收进包里，可以在商店兑成 50 金币")
+
+
+def ev_casino(player, policy):
+    print("  你误入了怪物们开设的赌场。")
+    while True:
+        if player.gold < 15:
+            print("  你连入场费都付不起，被赶了出来。")
+            return
+        c = ask(player, "要来一把吗？", ["下注（30 金）", "离开（付 15 金入场费）"])
+        if c == 1:
+            player.gold -= 15
+            print("  你付了 15 金币入场费，离开了赌场。")
+            return
+        if player.gold < 30:
+            print("  你的钱不够下注，只好付 15 金币走人。")
+            player.gold -= 15
+            return
+        player.gold -= 30
+        side = ask(player, "猜单还是猜双？", ["单", "双"])
+        face = random.randint(1, 6)          # 这把骰子不受「转运」影响
+        odd = face % 2 == 1
+        print(f"  骰子落下：{face} 点（{'单' if odd else '双'}）")
+        if (side == 0) == odd:
+            player.gold += 60
+            print("  「运气不错！」你赢了 60 金币。")
+        else:
+            print("  「可惜。」你输了这一把。")
+        again = ask(player, "要再来一把吗？", ["再来一把", "离开"])
+        if again == 1:
+            print("  你离开了赌场。")
+            return
+
+
+def ev_shadow(player, policy):
+    print("  地上出现巨大的阴影，天上好像有什么东西。")
+    c = ask(player, "要往天上看吗？", ["往天上看", "无视"])
+    if c == 0:
+        lose_hp(player, 15)
+        if "神秘知识" not in player.relics:
+            player.relics.append("神秘知识")
+        print("  你只瞥了一眼就双目失明、晕了过去。生命 -15")
+        print("  醒来后脑子里多了些东西。获得饰品「神秘知识」（每回合开始 +4 力量）")
+    else:
+        print("  你无视了这个奇怪的现象，继续赶路。")
+
+
+# 角色 4 的专属事件位留给角色 4 做出来以后再填。
+EVENTS = [
+    ("林中的精灵", (1, 2, 3), ev_sprite),
+    ("湖", (1, 2, 3), ev_lake),
+    ("神秘烧烤摊", (1, 2, 3), ev_bbq),
+    ("疯狂下午茶", (1, 2, 3), ev_tea),
+    ("女神", (1, 2, 3), ev_goddess),
+    ("猛兽尸体", (1,), ev_beast),
+    ("魔力水晶", (2,), ev_crystal),
+    ("异世界赌场", (3,), ev_casino),
+    ("巨大阴影", (1, 2, 3), ev_shadow),
+]
+
+
+def do_event(player, policy, seen):
+    pool = [e for e in EVENTS if player.char in e[1] and e[0] not in seen]
+    if not pool:
+        pool = [e for e in EVENTS if player.char in e[1]]
+    name, _, fn = random.choice(pool)
+    seen.add(name)
+    print("  ❓ 问号事件 · " + name)
+    print(hr())
+    fn(player, policy)
+    print(hr("─"))
+    print(f"  现在：生命 {max(0, player.hp)}/{player.max_hp} · 体力 {player.stamina}"
+          f" · 金币 {player.gold}")
+
+
+# ---------------------------------------------------------------- 商店
+SHOP_PRICE = {"白": 30, "蓝": 55, "金": 90}
+
+
+def shop(player, policy):
+    char_pool = [c for c in REWARD_POOL if CARDS[c].get("owner", 1) == player.char]
+    offers = pick_reward_cards(char_pool, 3, 0)
+    print("  🏮 商店 · 林中摊位")
+    print(hr())
+    while True:
+        rows = []
+        for c in list(offers):
+            price = SHOP_PRICE.get(CARDS[c].get("rarity"), 40)
+            rows.append((f"买 {RARITY_MARK.get(CARDS[c].get('rarity'), '·')} {c}"
+                         f"（{price} 金）", ("card", c, price)))
+        rows.append(("体力 +20（40 金）", ("stamina", 20, 40)))
+        rows.append(("生命 +10（30 金）", ("hp", 10, 30)))
+        if "魔力水晶" in player.items:
+            rows.append(("卖掉魔力水晶（50 金）", ("sell", "魔力水晶", 50)))
+        rows.append(("离开", ("leave", None, 0)))
+
+        print(f"\n  金币 {player.gold}")
+        pick = ask(player, "买点什么？", [label for label, _ in rows])
+        kind, what, price = rows[pick][1]
+        if kind == "leave":
+            print("  你离开了摊位。")
+            return
+        if player.gold < price:
+            print("  金币不够。")
+        elif kind == "card":
+            player.gold -= price
+            player.deck.append(what)
+            offers.remove(what)
+            print(f"  买下了 {what}（剩余金币 {player.gold}）")
+        elif kind == "stamina":
+            player.gold -= price
+            add_stamina(player, what)
+            print(f"  体力 +{what}（剩余金币 {player.gold}）")
+        elif kind == "hp":
+            player.gold -= price
+            got = heal(player, what)
+            print(f"  生命 +{got}（剩余金币 {player.gold}）")
+        elif kind == "sell":
+            player.gold += price
+            player.items.remove(what)
+            print(f"  卖掉了 {what}，金币 +{price}")
+        if _CTX["policy"] is not None:      # 机器人逛一次就走，避免绕不出来
+            return
+
+
+# ---------------------------------------------------------------- 分支地图
+NODE_BATTLE, NODE_ELITE, NODE_BOSS, NODE_EVENT, NODE_SHOP = (
+    "战斗", "精英", "Boss", "事件", "商店")
+SPECIAL_NODES = (NODE_ELITE, NODE_BOSS)
+NODE_MARK = {NODE_BATTLE: "⚔", NODE_ELITE: "☠", NODE_BOSS: "☠☠",
+             NODE_EVENT: "❓", NODE_SHOP: "🏮"}
+WEAK_POOL = ["敌怪1", "敌怪2", "敌怪3"]
+
+
+def gen_block(block_idx):
+    """生成 7 层岔路。规则：
+    - 每层 2–3 个节点；
+    - 每 7 层里必有 1 个精英、1 个 Boss；
+    - 有精英/Boss 的那层一定还有别的节点，所以永远存在一条绕开它们路。"""
+    elite_floor = random.randint(1, 4)
+    boss_floor = random.choice([5, 6])
+    rows = []
+    for i in range(7):
+        if i == elite_floor:
+            row = [NODE_ELITE]
+            row += [random.choice([NODE_BATTLE, NODE_BATTLE, NODE_EVENT])
+                    for _ in range(random.choice([1, 1, 2]))]
+            random.shuffle(row)
+        elif i == boss_floor:
+            row = [NODE_BOSS, random.choice([NODE_BATTLE, NODE_BATTLE, NODE_EVENT])]
+            random.shuffle(row)
+        else:
+            n = random.choice([2, 2, 3])
+            row = []
+            while len(row) < n:
+                t = random.choices([NODE_BATTLE, NODE_EVENT, NODE_SHOP],
+                                   weights=[6, 3, 1])[0]
+                if t == NODE_SHOP and (NODE_SHOP in row or i == 0):
+                    t = NODE_BATTLE      # 一层最多一个商店，第 1 层不会撞上
+                row.append(t)
+            if all(t not in (NODE_BATTLE, NODE_EVENT) for t in row):
+                row[0] = NODE_BATTLE
+        rows.append(row)
+    return rows
+
+
+def node_label(node):
+    return f"{NODE_MARK[node]} {node}"
+
+
+def choose_node(row, player):
+    print("  岔路口：")
+    for i, t in enumerate(row, 1):
+        print(f"    {i}. {node_label(t)}")
+    if _CTX["policy"] is not None:
+        _CTX["node_row"] = row
+        cmd = _CTX["policy"](player, None)
+        _CTX["node_row"] = None
+        if isinstance(cmd, str) and cmd.isdigit() and 1 <= int(cmd) <= len(row):
+            return int(cmd) - 1
+        return 0
+    while True:
+        s = input("  走哪条 >> ").strip()
+        if s.isdigit() and 1 <= int(s) <= len(row):
+            return int(s) - 1
+        print("  ✗ 输序号")
+
+
+def scale_enemies(enemies, block_idx):
+    """第 2 圈起怪物变强：血量 +35%/圈，力量 +2/圈。"""
+    if block_idx <= 0:
+        return enemies
+    mul = 1 + 0.35 * block_idx
+    for e in enemies:
+        e["max_hp"] = int(round(e["max_hp"] * mul))
+        e["hp"] = e["max_hp"]
+        e["strength"] += 2 * block_idx
+    return enemies
+
+
+def make_node_enemies(node, block_idx, floor_in_block):
+    if node == NODE_BOSS:
+        return scale_enemies(make_enemies("大树精"), block_idx)
+    if node == NODE_ELITE:
+        return scale_enemies(make_enemies(random.choice(ELITE_POOL)), block_idx)
+    if block_idx == 0 and floor_in_block <= 1:
+        wave = random.choice(WEAK_POOL)
+    else:
+        wave = (random.choice(WEAK_POOL) if random.random() < 0.45
+                else random.choice(STRONG_POOL))
+    return scale_enemies(make_enemies(wave), block_idx)
+
+
+GOLD_DROP = {NODE_BATTLE: (12, 22), NODE_ELITE: (30, 40), NODE_BOSS: 60}
 
 
 def main():
@@ -1408,8 +1820,10 @@ def main():
             print("  ✗ 输角色序号")
     info = CHARS[char]
     print(f"  角色 {char}「{info['name']}」  生命 {info['hp']}  每回合抽 {info['draw']}")
-    print(f"  整局体力 {RUN_STAMINA}，每张牌 {CARD_COST} 点")
-    print("  没有回血，层数无上限：7 层一循环，看你能爬到第几层。")
+    print(f"  整局体力 {RUN_STAMINA}，卡牌按各自的费用扣体力")
+    print(f"  地图是岔路：每层 2–3 个节点可选，7 层一个 Block")
+    print("  每个 Block 里必有一只精英和一只 Boss，但总有一条路能绕开它们")
+    print(f"  开局 {GOLD_START} 金币：问号事件、商店都花/赚金币")
     print(hr("═"))
     input("回车开始 >> ")
 
@@ -1417,52 +1831,74 @@ def main():
     run_run(player)
 
 
-def floor_label(i):
-    """第 i 层（0 起）显示名。层数无限，7 层一循环。"""
-    name = FLOORS[i % CYCLE][0]
-    cycle = i // CYCLE + 1
-    return name if cycle == 1 else f"{name}（第 {cycle} 圈）"
-
-
 def run_run(player, policy=None, max_floors=None):
-    """跑一整局。层数无上限，7 层一循环。
+    """跑一整局：7 层一个 Block，每层 2–3 个岔路节点。
     policy(player, enemies) -> 命令字符串；None 表示由玩家输入。"""
+    _CTX["policy"] = policy
     loot = []
     cleared = 0
     cause = "回店"
-    i = 0
+    rows, block = [], -1
+    seen_events = set()
     while max_floors is None or cleared < max_floors:
-        floor_name, wave = FLOORS[i % CYCLE]
-        label = floor_label(i)
+        this_block, i = divmod(cleared, CYCLE)
+        if this_block != block:
+            block = this_block
+            rows = gen_block(block)
+            seen_events = set()
+        row = rows[i]
         print("\n" + hr("═"))
-        print(f"  ▶ 第 {cleared + 1} 层 · {label}   体力 {player.stamina}/{RUN_STAMINA}")
+        print(f"  ▶ 第 {cleared + 1} 层（第 {block + 1} 圈）   "
+              f"体力 {player.stamina}/{RUN_STAMINA}   金币 {player.gold}")
         print(hr("═"))
-        if wave == "三小只":
-            enemies = make_enemies("三小只")
+        node = row[choose_node(row, player)]
+
+        if node in (NODE_BATTLE, NODE_ELITE, NODE_BOSS):
+            enemies = make_node_enemies(node, block, i)
+            res = battle(player, enemies, node_label(node), policy)
+            if res == "dead":
+                print("\n" + hr("═"))
+                print(f"  ✘ 倒在第 {cleared + 1} 层的「{node}」里。")
+                print("  没带回任何东西（原型规则：倒了 = 全丢）。")
+                print(hr("═"))
+                return {"win": False, "cleared": cleared, "loot": [],
+                        "stamina": player.stamina, "cause": "生命归零"}
+            if res == "retreat":
+                cause = "体力见底"
+                break
+            drop = GOLD_DROP[node]
+            gain = random.randint(*drop) if isinstance(drop, tuple) else drop
+            player.gold += gain
+            loot.append(random.choice(LOOT_TABLE))
+            if node != NODE_BATTLE:
+                loot.append(random.choice(LOOT_TABLE))
+            print(f"\n  💰 金币 +{gain}（现在 {player.gold}）")
+            card_reward(player, policy, floor_idx=cleared, boss=(node == NODE_BOSS))
+        elif node == NODE_EVENT:
+            do_event(player, policy, seen_events)
         else:
-            enemies = make_enemies(wave)
-        res = battle(player, enemies, label, policy)
-        if res == "dead":
+            shop(player, policy)
+
+        if player.hp <= 0:          # 事件也可能把血扣没
             print("\n" + hr("═"))
-            print(f"  ✘ 倒在第 {cleared + 1} 层「{label}」。")
+            print(f"  ✘ 倒在第 {cleared + 1} 层。")
             print("  没带回任何东西（原型规则：倒了 = 全丢）。")
             print(hr("═"))
             return {"win": False, "cleared": cleared, "loot": [],
                     "stamina": player.stamina, "cause": "生命归零"}
-        if res == "retreat":
-            cause = "体力见底"
-            break
         cleared += 1
-        if wave in ("精英", "大树精"):
-            loot.append(random.choice(LOOT_TABLE))
-        loot.append(random.choice(LOOT_TABLE))
-        card_reward(player, policy, floor_idx=i, boss=(wave == "大树精"))
-        i += 1
 
     print("\n" + hr("═"))
     print(f"  ✔ 回店结算（{cause}）")
-    print(f"  推进到第 {cleared} 层    卡组 {len(player.deck)} 张")
-    print(f"  剩余体力 {player.stamina}/{RUN_STAMINA}    生命 {max(0, player.hp)}/{player.max_hp}")
+    print(f"  推进到第 {cleared} 层（第 {block + 1} 圈）   卡组 {len(player.deck)} 张")
+    print(f"  剩余体力 {player.stamina}/{RUN_STAMINA}   生命 {max(0, player.hp)}/{player.max_hp}"
+          f"   金币 {player.gold}")
+    if player.relics:
+        print(f"  饰品：{'、'.join(player.relics)}")
+    if player.meat:
+        print(f"  怪物肉：{player.meat}")
+    if player.items:
+        print(f"  道具：{'、'.join(player.items)}")
     print(f"  战利品：{'、'.join(loot) if loot else '空手而归'}")
     print(hr("═"))
     print("  这些东西第二天营业能用（经营部分未实现）")
