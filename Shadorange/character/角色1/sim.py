@@ -83,6 +83,17 @@ def make_policy(rng):
         if player.char == 2:
             balls = [c for c in hand if c in g.BALLS]
             piles = player.draw_pile + player.discard
+            incoming = 0
+            for e in enemies:
+                it = e["intents"][e["i"] % len(e["intents"])]
+                incoming += incoming_damage(it, e["strength"])
+            # 保命：血低了先回，要挨打先架盾
+            if player.hp <= player.max_hp * 0.6 and "汲取" in hand:
+                return pick("汲取")
+            if incoming > player.block + 3:
+                for name in ("冰甲", "土墙"):
+                    if name in hand:
+                        return pick(name)
             # 检索优先：先把手里的牌变多
             if "元素风暴" in hand and sum(1 for c in piles if c in g.BALLS) >= 3:
                 return pick("元素风暴")
