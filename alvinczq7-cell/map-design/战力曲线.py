@@ -76,15 +76,30 @@ for k in ks:
     m = st.mean(eff[(n, k)] / eff[(n, 0)] for _, n in WAVES)
     print(f"| {k} | ×{m:.2f} |")
 
-# ---------- 4. 怪物强度曲线折成「倍数」
-print("\n## 4. 要想打 Boss 的体力占整局体力多少 → 反推需要的效率\n")
-bt, bu = base["Boss"]
-for k in (0, 6, 12):
-    rs = [fight("大树精", k, s, hp=999) for s in range(N)]
-    rs2 = [fight("大树精", k, s) for s in range(N)]
-    print(f"- k={k}：Boss 体力 {st.mean(r['used'] for r in rs):.1f}，打赢率 {sum(r['win'] for r in rs2)/N:.0%}，平均掉血 {st.mean(r['lost'] for r in rs2):.1f}")
-print("\n## 5. 怪物生命 ×1.35 / ×1.35² 对应的『要补回的战力倍数』\n")
-for mult in (1.0, 1.35, 1.35 ** 2, 1.35 ** 3):
-    rs = [fight("大树精", 6, s, hp=999, hp_mult=mult) for s in range(60)]
-    rs3 = [fight("强怪", 6, s, hp=999, hp_mult=mult) for s in range(60)]
-    print(f"- 怪物生命 ×{mult:.2f}：强怪体力 {st.mean(r['used'] for r in rs3):.1f}，Boss 体力 {st.mean(r['used'] for r in rs):.1f}（k=6 卡组）")
+# ---------- 4. 按橙子 12-01 确认的圈数加强：一圈 7 层，第 c 圈怪物生命 ×1.35^(c-1)、力量 +2(c-1)
+_orig_make = g.make_enemies
+_circ = {"c": 1}
+def _make(wave):
+    en = _orig_make(wave)
+    for e in en:
+        e["strength"] = e.get("strength", 0) + 2 * (_circ["c"] - 1)
+    return en
+g.make_enemies = _make
+print("\n## 4. 各圈同一套卡组打一场要多少体力 / 掉多少血（圈 = 7 层，第 2 圈从第 8 层起；生命 ×1.35/圈、力量 +2/圈）\n")
+print("| 圈 | 怪物生命 | 卡组 | 强怪体力 | 强怪掉血 | 精英体力 | 精英掉血 | Boss 体力 | Boss 赢率（50 血） | Boss 掉血 |")
+print("|---|---|---|---|---|---|---|---|---|---|")
+for c in (1, 2, 3, 4, 5):
+    _circ["c"] = c
+    mult = 1.35 ** (c - 1)
+    for k in (6, 12, 18):
+        sa = [fight("强怪", k, s, hp=999, hp_mult=mult) for s in range(N)]
+        sb = [fight("强怪", k, s, hp=50, hp_mult=mult) for s in range(N)]
+        ea = [fight("精英", k, s, hp=999, hp_mult=mult) for s in range(N)]
+        eb = [fight("精英", k, s, hp=50, hp_mult=mult) for s in range(N)]
+        ba = [fight("大树精", k, s, hp=999, hp_mult=mult) for s in range(N)]
+        bb = [fight("大树精", k, s, hp=50, hp_mult=mult) for s in range(N)]
+        print(f"| {c} | ×{mult:.2f} | k={k} | {st.mean(r['used'] for r in sa):.1f} | {st.mean(r['lost'] for r in sb):.1f} | "
+              f"{st.mean(r['used'] for r in ea):.1f} | {st.mean(r['lost'] for r in eb):.1f} | "
+              f"{st.mean(r['used'] for r in ba):.1f} | {sum(r['win'] for r in bb)/N:.0%} | {st.mean(r['lost'] for r in bb):.1f} |")
+_circ["c"] = 1
+sim._state["hp"] = 1.0
