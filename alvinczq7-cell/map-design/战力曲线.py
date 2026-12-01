@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 战力曲线：用橙子 11-29 版 game.py（不改它）粗算
-  1. 怪物强度曲线：各类怪的总生命、被打败时对玩家造成的伤害压力；第 2 圈起生命 +35%/圈（橙子 11-30 文档）
+  1. 怪物强度曲线：各类怪的总生命、打掉要花的体力、掉血（橙子 12-01：无尽模式，怪物不随圈数变强）
   2. 玩家战力随奖励牌数 k 的增长：k 张奖励牌（机器人按固定优先级挑）的卡组，打每类怪要花多少体力、掉多少血
 「战力」在这里取一个可测的口径：**每点体力能打掉多少怪物生命**（输出效率）。
 体力是肉鸽里最紧的资源，所以用它。生命值本身没有成长（原型没有回血 / 生命上限成长）。
@@ -76,30 +76,14 @@ for k in ks:
     m = st.mean(eff[(n, k)] / eff[(n, 0)] for _, n in WAVES)
     print(f"| {k} | ×{m:.2f} |")
 
-# ---------- 4. 按橙子 12-01 确认的圈数加强：一圈 7 层，第 c 圈怪物生命 ×1.35^(c-1)、力量 +2(c-1)
-_orig_make = g.make_enemies
-_circ = {"c": 1}
-def _make(wave):
-    en = _orig_make(wave)
-    for e in en:
-        e["strength"] = e.get("strength", 0) + 2 * (_circ["c"] - 1)
-    return en
-g.make_enemies = _make
-print("\n## 4. 各圈同一套卡组打一场要多少体力 / 掉多少血（圈 = 7 层，第 2 圈从第 8 层起；生命 ×1.35/圈、力量 +2/圈）\n")
-print("| 圈 | 怪物生命 | 卡组 | 强怪体力 | 强怪掉血 | 精英体力 | 精英掉血 | Boss 体力 | Boss 赢率（50 血） | Boss 掉血 |")
-print("|---|---|---|---|---|---|---|---|---|---|")
-for c in (1, 2, 3, 4, 5):
-    _circ["c"] = c
-    mult = 1.35 ** (c - 1)
-    for k in (6, 12, 18):
-        sa = [fight("强怪", k, s, hp=999, hp_mult=mult) for s in range(N)]
-        sb = [fight("强怪", k, s, hp=50, hp_mult=mult) for s in range(N)]
-        ea = [fight("精英", k, s, hp=999, hp_mult=mult) for s in range(N)]
-        eb = [fight("精英", k, s, hp=50, hp_mult=mult) for s in range(N)]
-        ba = [fight("大树精", k, s, hp=999, hp_mult=mult) for s in range(N)]
-        bb = [fight("大树精", k, s, hp=50, hp_mult=mult) for s in range(N)]
-        print(f"| {c} | ×{mult:.2f} | k={k} | {st.mean(r['used'] for r in sa):.1f} | {st.mean(r['lost'] for r in sb):.1f} | "
-              f"{st.mean(r['used'] for r in ea):.1f} | {st.mean(r['lost'] for r in eb):.1f} | "
-              f"{st.mean(r['used'] for r in ba):.1f} | {sum(r['win'] for r in bb)/N:.0%} | {st.mean(r['lost'] for r in bb):.1f} |")
-_circ["c"] = 1
-sim._state["hp"] = 1.0
+# ---------- 4. 卡组成长对 Boss 墙的作用（每 7 层一只 280 血 Boss）
+print("\n## 4. 卡组成长对 Boss 墙的作用（50 血、体力不限）\n")
+print("| 奖励牌数 k | Boss 体力 | Boss 赢率 | Boss 掉血 | 精英掉血 | 强怪掉血 |")
+print("|---|---|---|---|---|---|")
+for k in (0, 3, 6, 9, 12, 18):
+    ba = [fight("大树精", k, s, hp=999) for s in range(N)]
+    bb = [fight("大树精", k, s) for s in range(N)]
+    eb = [fight("精英", k, s) for s in range(N)]
+    sb = [fight("强怪", k, s) for s in range(N)]
+    print(f"| {k} | {st.mean(r['used'] for r in ba):.1f} | {sum(r['win'] for r in bb)/N:.0%} | {st.mean(r['lost'] for r in bb):.1f} | "
+          f"{st.mean(r['lost'] for r in eb):.1f} | {st.mean(r['lost'] for r in sb):.1f} |")
