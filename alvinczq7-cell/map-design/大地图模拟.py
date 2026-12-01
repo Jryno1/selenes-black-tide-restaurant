@@ -57,8 +57,9 @@ ASSUME_Q_EMPTY = 0.2         # 问号空手概率（清单只写了『也可能�
 ASSUME_COLS = 3              # 地图宽度（列数）
 ASSUME_P_WIDE = 0.45         # 一层有 3 个节点的概率，否则 2 个（草图每层 2 个居多）
 ASSUME_P_TWO_UP = 0.45       # 一个节点向上连 2 条线的概率
-ST = [100, 130, 160, 200, 250]       # 组长 11-30：体力五档
-STAM_PRICE = [30000, 60000, 120000, 200000]
+ST_REF = [100, 130, 160, 200, 250]   # 对照用的五档（含已废的起点 100）
+ST = [130, 160, 200, 250]            # 组长 11-30 夜定稿：初始 130，三档升级 160/200/250
+STAM_PRICE = [20000, 80000, 180000]  # 价格 2/8/18 万
 ASSUME_ROOM_COST = 3         # 进房间扣的体力：组长 11-30 已定每节点 3 点（对照时可改 0 / 6）
 # 各深度带的节点权重（弱 三 强 问 商 精），精英每层最多 1、商店每层最多 1
 WEIGHTS = {
@@ -370,8 +371,8 @@ class Supply:
        ('pool', 池名)   = 从路线模拟的结果里抽一局；
        ('adaptive', [池名...]) = 玩家按下周需求，挑最稳的路线风格（够用就绕路，不够再贪）"""
 
-    def __init__(self, kind, arg, pools=None):
-        self.kind, self.arg, self.pools = kind, arg, pools
+    def __init__(self, kind, arg, pools=None, st=None):
+        self.kind, self.arg, self.pools, self.st = kind, arg, pools, st or ST
 
     def draw(self, rng, need, lvl=0):
         if self.kind == "old":
@@ -381,7 +382,7 @@ class Supply:
             r = rng.choice(self.pools[self.arg])
             return r[0], r[1], r[2]
         if self.kind == "dyn":                      # 体力档随升级变；按需求挑最稳的路线风格
-            names = [f"{ST[lvl]}_{x}" for x in ("绕路", "均衡", "贪婪")]
+            names = [f"{self.st[lvl]}_{x}" for x in ("绕路", "均衡", "贪婪")]
             for name in names:
                 P = self.pools[name]
                 if statistics.mean(x[0] for x in P) >= need or name == names[-1]:
@@ -439,7 +440,7 @@ def run_econ(rng, supply, stam_prices=None, slv0=0, price=150, new_wage=6000, or
         m_rev += rev
         ap = 13
         load = 1.5 * 250 / 30 if (orders and w + 2 >= 4) else 0.0
-        if stam_prices and slv < 4 and cash - stam_prices[slv] >= wage and ap >= 1:   # 假设：雇员等级升体力 1 点行动力，有钱就买
+        if stam_prices and slv < len(stam_prices) and cash - stam_prices[slv] >= wage and ap >= 1:   # 假设：雇员等级升体力 1 点行动力，有钱就买
             cash -= stam_prices[slv]; ap -= 1; slv += 1; slv_week.append(w + 1)
         QQ = [x for x in Q if x[0] == "灶台1"] + [x for x in Q if x[0] != "灶台1"]
         for name, f, p, a in QQ:
@@ -597,7 +598,7 @@ def main():
 
     print("## 1. 路线风格 × 整局体力（怪物生命 ×1.0 = 当前 game.py；倒下全丢；进房间扣 3 点体力，组长 11-30 已定）\n")
     rows, store = [], {}
-    for st in ST:
+    for st in ST_REF:
         for pol in POLICIES:
             r = batch(pol, runs, stamina=st)
             store[(st, pol)] = r
@@ -666,55 +667,46 @@ def main():
 
     print("## 6. 接入 52 周经营：体力固定在某一档 × 供给来源（口径同 PR #6 主情形：均价 150￥、灶台先行、第 1 月 +2、之后 +8、建设度 +5/月；房间消耗 3）\n")
     seeds = 150
-    pools_all = {f"{st}_{pol}": pools_from(store[(st, pol)]) for st in ST for pol in ("绕路", "均衡", "贪婪")}
+    pools_all = {f"{st}_{pol}": pools_from(store[(st, pol)]) for st in ST_REF for pol in ("绕路", "均衡", "贪婪")}
     rows = []
     for lab, sup in (("【旧】7 层周期 180 肉固定", Supply("old", 7)),
                      ("【旧】PR #6：最深 14 层、必定打到、不倒", Supply("old", 14))):
         rows.append((lab, *econ_sum(econ_mc(seeds, sup))))
-    for st in ST:
+    for st in ST_REF:
         for pol in ("绕路", "均衡"):
             rows.append((f"体力 {st} · 一直{pol}", *econ_sum(econ_mc(seeds, Supply("pool", f"{st}_{pol}", pools_all)))))
         rows.append((f"体力 {st} · 按需求挑", *econ_sum(econ_mc(seeds, Supply("adaptive", [f"{st}_绕路", f"{st}_均衡", f"{st}_贪婪"], pools_all)))))
     md(rows, ECON_HEAD)
 
-    print("## 7. 体力升级（100→130→160→200→250，价 3/6/12/20 万）：边买边玩的 52 周，及价格敏感性\n")
+    print("## 7. 体力升级（组长 11-30 夜定稿：初始 130，升 160 / 200 / 250，价 2 / 8 / 18 万）：边买边玩的 52 周，及价格敏感性\n")
+    ST5 = ST_REF
     rows = []
-    for lab, mul in (("价格 ×0（免费，上限）", 0), ("价格 ×0.5", 0.5), ("**组长定价 ×1**", 1), ("价格 ×1.5", 1.5), ("价格 ×2", 2)):
-        pr = [x * mul for x in STAM_PRICE]
-        M = econ_mc(seeds, Supply("dyn", None, pools_all), stam_prices=pr)
-        wk = [[x for x in m[-1]["slw"]] for m in M]
-        lv = statistics.mean(m[-1]["slv"] for m in M)
-        when = []
-        for i in range(4):
-            got = [w[i] for w in wk if len(w) > i]
-            when.append(f"{statistics.median(got):.0f}" if len(got) > len(wk) / 2 else "—")
-        rows.append((lab, f"{lv:.1f}/4", " / ".join(when), *econ_sum(M)))
-    md(rows, ["体力升级价格", "52 周末已买档数", "第几周买到（中位）1/2/3/4 档", *ECON_HEAD[1:]])
-    print("改价 / 改起点的几种方案（边买边玩，同上口径）：\n")
-    rows = []
-    for lab, pr, s0 in (("组长：起点 100，价 3/6/12/20", STAM_PRICE, 0),
-                        ("首档降到 1 万：1/6/12/20", [10000, 60000, 120000, 200000], 0),
-                        ("整体降一半：1.5/3/6/10", [x / 2 for x in STAM_PRICE], 0),
-                        ("起点直接给 130，之后 6/12/20（去掉 3 万档）", [0, 60000, 120000, 200000], 1),
-                        ("起点给 160，之后 12/20（去掉 3、6 万档）", [0, 0, 120000, 200000], 2)):
-        M = econ_mc(seeds, Supply("dyn", None, pools_all), stam_prices=pr, slv0=s0)
+    SC = [("**组长定稿：130 起，2/8/18 万**", ST, STAM_PRICE),
+          ("上一版：100 起，3/6/12/20 万（已废）", ST5, [30000, 60000, 120000, 200000]),
+          ("定稿价格 ×0.5", ST, [x / 2 for x in STAM_PRICE]),
+          ("定稿价格 ×1.5", ST, [x * 1.5 for x in STAM_PRICE]),
+          ("定稿价格 ×2", ST, [x * 2 for x in STAM_PRICE]),
+          ("后两档再降：2/6/12", ST, [20000, 60000, 120000]),
+          ("体力免费（上限）", ST, [0, 0, 0])]
+    for lab, st_list, pr in SC:
+        M = econ_mc(seeds, Supply("dyn", None, pools_all, st=st_list), stam_prices=pr)
         wk = [m[-1]["slw"] for m in M]
         when = []
-        for i in range(4 - s0):
+        for i in range(len(pr)):
             got = [w[i] for w in wk if len(w) > i]
             when.append(f"{statistics.median(got):.0f}" if len(got) > len(wk) / 2 else "—")
-        rows.append((lab, " / ".join(when), *econ_sum(M)))
-    md(rows, ["方案", "第几周买到（中位，依次每档）", *ECON_HEAD[1:]])
-    print("体力升级的单档边际：固定体力档之间 52 周收入的差（第 6 节）÷ 该档价格，就是回本的粗略倍数。\n")
-    rows = []
-    prev = None
-    for i, st in enumerate(ST):
+        rows.append((lab, f"{statistics.mean(m[-1]['slv'] for m in M):.1f}/{len(pr)}", " / ".join(when), *econ_sum(M)))
+    md(rows, ["方案", "52 周末已买档数", "第几周买到（中位，依次每档）", *ECON_HEAD[1:]])
+    print("固定在某档不动时的单档边际（第 6 节的『按需求挑』行）：\n")
+    rows, prev = [], None
+    price_of = {160: 2, 200: 8, 250: 18}
+    for st in ST:
         M = econ_mc(seeds, Supply("adaptive", [f"{st}_绕路", f"{st}_均衡", f"{st}_贪婪"], pools_all))
         rev = statistics.mean(sum(r["rev"] for r in x) for x in M)
-        pw = statistics.mean(x[6]["rep"] for x in M)
-        rows.append((st, f"{rev / 1e4:.0f}", "—" if prev is None else f"{(rev - prev) / 1e4:+.0f}", "—" if i == 0 else f"{STAM_PRICE[i - 1] / 1e4:.0f}", f"{pw:.0f}"))
+        rows.append((st, f"{rev / 1e4:.0f}", "—" if prev is None else f"{(rev - prev) / 1e4:+.0f}", price_of.get(st, "—"),
+                     "—" if prev is None else f"{(rev - prev) / 1e4 / price_of[st]:.1f}×", f"{statistics.mean(x[6]['rep'] for x in M):.0f}"))
         prev = rev
-    md(rows, ["体力档", "52 周收入(万)", "比上一档多(万)", "该档价格(万)", "第 7 月末风评"])
+    md(rows, ["体力档", "52 周收入(万)", "比上一档多(万)", "该档价格(万)", "多赚 ÷ 价格", "第 7 月末风评"])
 
     print("## 8. 一个例子：同一张图上三种走法（画图用，第 1~14 层）\n")
     m = gen_map(random.Random(3), 21)
