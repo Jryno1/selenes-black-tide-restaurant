@@ -23,11 +23,18 @@ func _run() -> void:
 	var passed: int = int(result.get("passed", 0))
 	var failed: int = int(result.get("failed", 0))
 
+	var demo_suite: TestDemoRules = TestDemoRules.new()
+	var demo_res: Dictionary = demo_suite.run_all()
+	passed += int(demo_res.get("passed", 0))
+	failed += int(demo_res.get("failed", 0))
+
 	print("========================================")
 	print(" prototype-w1 完整环境集成测试")
 	print("========================================")
-	print("[TestSkeleton + SceneInstantiate] 通过: %d, 失败: %d" % [passed, failed])
+	print("[TestSkeleton + TestDemoRules + SceneInstantiate] 通过: %d, 失败: %d" % [passed, failed])
 	for msg in result.get("failures", []):
+		printerr("  ", msg)
+	for msg in demo_res.get("failures", []):
 		printerr("  ", msg)
 
 	# 验证运行时通过 SceneRouter 遍历全部 5 个核心场景

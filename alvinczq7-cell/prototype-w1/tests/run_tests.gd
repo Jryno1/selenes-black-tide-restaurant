@@ -6,6 +6,7 @@ extends SceneTree
 func _init() -> void:
 	var suites: Array[Dictionary] = [
 		{"name": "TestSkeleton", "instance": TestSkeleton.new()},
+		{"name": "TestDemoRules", "instance": TestDemoRules.new()},
 	]
 
 	var total_passed: int = 0

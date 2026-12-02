@@ -47,6 +47,8 @@ var run_completed_this_week: bool = false
 # 周统计（供周结算面板展示）
 var week_income: int = 0
 var week_expense: int = 0
+var week_settled: bool = false
+var day_logs: Array[Dictionary] = []
 
 
 func apply_initial_config(cfg: Dictionary) -> void:
@@ -105,6 +107,8 @@ func apply_initial_config(cfg: Dictionary) -> void:
 	run_completed_this_week = false
 	week_income = 0
 	week_expense = 0
+	week_settled = false
+	day_logs.clear()
 
 
 func get_total_veg() -> int:
@@ -122,6 +126,9 @@ func to_dict() -> Dictionary:
 	var staff_copy: Array[Dictionary] = []
 	for member in staff:
 		staff_copy.append(member.duplicate(true))
+	var logs_copy: Array[Dictionary] = []
+	for log_entry in day_logs:
+		logs_copy.append(log_entry.duplicate(true))
 	return {
 		"week": week,
 		"day": day,
@@ -146,6 +153,8 @@ func to_dict() -> Dictionary:
 		"run_completed_this_week": run_completed_this_week,
 		"week_income": week_income,
 		"week_expense": week_expense,
+		"week_settled": week_settled,
+		"day_logs": logs_copy,
 	}
 
 
@@ -204,3 +213,9 @@ func from_dict(data: Dictionary) -> void:
 	run_completed_this_week = bool(data.get("run_completed_this_week", false))
 	week_income = int(data.get("week_income", 0))
 	week_expense = int(data.get("week_expense", 0))
+	week_settled = bool(data.get("week_settled", false))
+	day_logs.clear()
+	var raw_logs: Array = data.get("day_logs", [])
+	for log_entry in raw_logs:
+		if log_entry is Dictionary:
+			day_logs.append(log_entry.duplicate(true))

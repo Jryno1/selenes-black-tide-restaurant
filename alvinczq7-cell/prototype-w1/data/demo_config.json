@@ -29,7 +29,8 @@
     }
   },
   "kitchen": {
-    "minutes_per_hour": 60
+    "minutes_per_hour": 60,
+    "daily_action_point_cost": 2
   },
   "reputation_rules": {
     "k": 1.5,
