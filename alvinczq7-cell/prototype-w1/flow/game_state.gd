@@ -26,15 +26,17 @@ func _ready() -> void:
 		reset_new_game(cfg)
 
 
-func reset_new_game(cfg: Dictionary = {}) -> void:
+func reset_new_game(cfg: Dictionary = {}, cards_cfg: Dictionary = {}) -> void:
 	var resolved_cfg: Dictionary = cfg
-	if resolved_cfg.is_empty():
-		var loader: Node = _get_data_loader()
-		if loader != null:
-			resolved_cfg = loader.call("get_w1_initial")
+	var resolved_cards: Dictionary = cards_cfg
+	var loader: Node = _get_data_loader()
+	if resolved_cfg.is_empty() and loader != null:
+		resolved_cfg = loader.call("get_w1_initial")
+	if resolved_cards.is_empty() and loader != null:
+		resolved_cards = loader.call("get_cards_char1")
 	config_snapshot = resolved_cfg.duplicate(true)
 	demo.apply_initial_config(config_snapshot)
-	run.apply_initial_config(config_snapshot)
+	run.apply_initial_config(config_snapshot, resolved_cards)
 	phase = PHASE_TITLE
 	current_scene_key = "title"
 	state_changed.emit()
