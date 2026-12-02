@@ -52,7 +52,7 @@ horizontal_alignment = 1
 [node name="SubtitleLabel" type="Label" parent="CenterBox/Card/Margin/VBox"]
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-text = "第 1 步工程骨架验收：960×540 整数缩放 ｜ Endesga 64+5 主题 ｜ GameState ｜ 场景切换 ｜ 存档读写"
+text = "完整 W1 灰盒流程：周初肉鸽地牢 → 带肉回窖 → 7 天经营计划单与结算 → 周结算（按 F11 切全屏）"
 horizontal_alignment = 1
 
 [node name="SummaryPanel" type="PanelContainer" parent="CenterBox/Card/Margin/VBox"]

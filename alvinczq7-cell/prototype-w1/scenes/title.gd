@@ -59,7 +59,7 @@ func _refresh_view() -> void:
 
 
 func _on_start_pressed() -> void:
-	GameState.reset_new_game(DataLoader.get_w1_initial())
+	GameState.reset_new_game(DataLoader.get_w1_initial(), DataLoader.get_cards_char1())
 	GameState.run.in_run = true
 	GameState.notify_changed()
 	SceneRouter.go_to(SceneRouter.KEY_DUNGEON_MAP)

@@ -28,7 +28,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="TopStatusBar" parent="Layout" instance=ExtResource("2_top_bar")]
 layout_mode = 2
@@ -36,64 +36,189 @@ layout_mode = 2
 [node name="BodyMargin" type="MarginContainer" parent="Layout"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 10
 
 [node name="BodyVBox" type="VBoxContainer" parent="Layout/BodyMargin"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MainSplit" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 12
 
-[node name="HeaderLabel" type="Label" parent="Layout/BodyMargin/BodyVBox"]
+[node name="MapPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox/MainSplit"]
 layout_mode = 2
-theme_type_variation = &"SubHeaderLabel"
-text = "周初肉鸽 · 地牢路线图（骨架页）"
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.35
+theme_type_variation = &"DarkPanel"
 
-[node name="MainPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox"]
+[node name="MapVBox" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/MainSplit/MapPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MapHeaderLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/MainSplit/MapPanel/MapVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+text = "第 1 圈地牢（L1 → L7 纵式分叉）"
+
+[node name="MapRowsBox" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/MainSplit/MapPanel/MapVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="SideVBox" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/MainSplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="StatusPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox"]
+layout_mode = 2
+
+[node name="StatusVBox" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/StatusPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="HpLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/StatusPanel/StatusVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+text = "生命 HP：50 / 50"
+
+[node name="HpBar" type="ProgressBar" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/StatusPanel/StatusVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+theme_type_variation = &"HpBar"
+max_value = 50.0
+value = 50.0
+show_percentage = false
+
+[node name="StaminaLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/StatusPanel/StatusVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+text = "体力 stamina：130 / 130"
+
+[node name="StaminaBar" type="ProgressBar" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/StatusPanel/StatusVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+theme_type_variation = &"StaminaBar"
+max_value = 130.0
+value = 130.0
+show_percentage = false
+
+[node name="BagLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/StatusPanel/StatusVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+text = "掉落袋加载中..."
+autowrap_mode = 3
+
+[node name="EventPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"DarkPanel"
 
-[node name="InfoLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/MainPanel"]
+[node name="EventVBox" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/EventPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EventLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/EventPanel/EventVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "正在读取肉鸽状态..."
+size_flags_vertical = 3
+theme_type_variation = &"StatusLabel"
+text = "请选择入口节点出发"
 autowrap_mode = 3
 
-[node name="ActionRow" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="EnterBattleButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+[node name="ShopActions" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/EventPanel/EventVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 38)
+visible = false
 layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BuyStaminaButton" type="Button" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/EventPanel/EventVBox/ShopActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "体力+20"
+
+[node name="BuyHpButton" type="Button" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/EventPanel/EventVBox/ShopActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "生命+10"
+
+[node name="BuyCardButton" type="Button" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox/EventPanel/EventVBox/ShopActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"PrimaryButton"
-text = "进入战斗（骨架）"
+text = "买卡"
 
-[node name="RetreatButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+[node name="RetreatButton" type="Button" parent="Layout/BodyMargin/BodyVBox/MainSplit/SideVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 38)
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 theme_type_variation = &"ConfirmButton"
-text = "撤离回店 → 经营主界面"
+text = "撤离回店（带回食材去经营）"
 
-[node name="SaveButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+[node name="SummaryPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 38)
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"DarkPanel"
+
+[node name="SummaryVBox" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/SummaryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SummaryLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/SummaryPanel/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+text = "回店结算..."
+autowrap_mode = 3
+
+[node name="GoRestaurantButton" type="Button" parent="Layout/BodyMargin/BodyVBox/SummaryPanel/SummaryVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"PrimaryButton"
+text = "带着食材回餐厅 → 开始第 1 天经营"
+
+[node name="FooterRow" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SaveButton" type="Button" parent="Layout/BodyMargin/BodyVBox/FooterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 32)
 layout_mode = 2
 text = "保存进度"
 
-[node name="TitleButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+[node name="TitleButton" type="Button" parent="Layout/BodyMargin/BodyVBox/FooterRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 38)
+custom_minimum_size = Vector2(110, 32)
 layout_mode = 2
 theme_type_variation = &"DangerButton"
 text = "返回开局"
 
-[node name="FeedbackLabel" type="Label" parent="Layout/BodyMargin/BodyVBox"]
+[node name="FeedbackLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/FooterRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"MutedLabel"
-text = "提示：点击按钮测试场景跳转与存档恢复"
+text = "纵式分叉：每层只连相邻列（箭头标出下一层可达列号），非战斗节点可随时撤离回店"
+autowrap_mode = 3
