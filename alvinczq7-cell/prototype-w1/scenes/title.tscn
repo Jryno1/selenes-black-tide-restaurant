@@ -64,6 +64,7 @@ theme_type_variation = &"DarkPanel"
 unique_name_in_owner = true
 layout_mode = 2
 text = "正在加载配置表..."
+vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="ButtonRow" type="HBoxContainer" parent="CenterBox/Card/Margin/VBox"]

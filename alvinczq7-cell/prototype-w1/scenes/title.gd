@@ -21,32 +21,37 @@ func _refresh_view() -> void:
 	_load_button.disabled = not has_save_file
 	_delete_save_button.disabled = not has_save_file
 
-	var demo: DemoState = GameState.demo
-	var run: RunState = GameState.run
+	var init_cfg: Dictionary = DataLoader.get_w1_initial()
+	var preview_demo: DemoState = DemoState.new()
+	var preview_run: RunState = RunState.new()
+	preview_demo.apply_initial_config(init_cfg)
+	preview_run.apply_initial_config(init_cfg, DataLoader.get_cards_char1())
+	var rules_cfg: Dictionary = init_cfg.get("rules", {})
 	_summary_label.text = (
 		"已加载配置表 data/w1_initial.json：\n"
 		+ "· 初始资金 %d￥ ｜ 初始风评 %.1f ｜ 行动力 %d\n"
 		+ "· 餐厅 %d 楼 %d 座（%d 桌×%d 座） ｜ 灶位 %d ｜ 厨师长周薪 %d￥\n"
 		+ "· 肉鸽初始体力 %d ｜ 角色 1 初始生命 %d ｜ W1 保底肉 %d\n"
-		+ "· 菜园待收 300 格（蔬菜 A:%d / B:%d / C:%d） ｜ 地窖上限 肉%d / 菜%d"
+		+ "· 菜园待收 %d 格（蔬菜 A:%d / B:%d / C:%d） ｜ 地窖上限 肉%d / 菜%d"
 	) % [
-		demo.gold,
-		demo.reputation,
-		demo.action_point,
-		demo.floor,
-		demo.seat_count,
-		demo.table_count,
-		demo.seats_per_table,
-		demo.stove_slot,
-		demo.get_total_weekly_wage(),
-		run.max_stamina,
-		run.max_hp,
-		int(GameState.get_rule_value("w1_meat_floor", 0)),
-		int(demo.garden_crop.get("veg_a", 0)),
-		int(demo.garden_crop.get("veg_b", 0)),
-		int(demo.garden_crop.get("veg_c", 0)),
-		demo.meat_capacity,
-		demo.veg_capacity,
+		preview_demo.gold,
+		preview_demo.reputation,
+		preview_demo.action_point,
+		preview_demo.floor,
+		preview_demo.seat_count,
+		preview_demo.table_count,
+		preview_demo.seats_per_table,
+		preview_demo.stove_slot,
+		preview_demo.get_total_weekly_wage(),
+		preview_run.max_stamina,
+		preview_run.max_hp,
+		int(rules_cfg.get("w1_meat_floor", 154)),
+		preview_demo.garden_plot_count,
+		int(preview_demo.garden_crop.get("veg_a", 0)),
+		int(preview_demo.garden_crop.get("veg_b", 0)),
+		int(preview_demo.garden_crop.get("veg_c", 0)),
+		preview_demo.meat_capacity,
+		preview_demo.veg_capacity,
 	]
 
 	var viewport_size: Vector2i = get_viewport().get_visible_rect().size

@@ -45,6 +45,10 @@ func _ready() -> void:
 
 	_init_draft_plan()
 	_build_recipe_rows()
+	if GameState.demo.garden_harvested:
+		_feedback_label.text = "第 %d 天：请填写今日计划单并点击「确认开张并结算今日」" % GameState.demo.day
+	else:
+		_feedback_label.text = "提示：第 1 天请先收获魔法菜园，再填写今日计划单"
 	_refresh_all()
 
 

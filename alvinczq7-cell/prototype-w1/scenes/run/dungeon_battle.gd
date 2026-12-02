@@ -274,6 +274,7 @@ func _check_battle_end() -> void:
 		_render_reward_cards()
 		_skip_reward_button.visible = true
 		_finish_button.visible = false
+		_feedback_label.text = "战斗胜利：请选择一张卡牌加入卡组，或跳过选卡返回地牢地图"
 		if run.stamina <= 0:
 			_pending_go_restaurant = true
 		GameState.notify_changed()
@@ -281,6 +282,7 @@ func _check_battle_end() -> void:
 		var died: bool = (_engine.battle_status == "dead")
 		var reason: String = "战斗中生命归零" if died else "战斗中体力耗尽回店"
 		var summary: Dictionary = DungeonLoot.finalize_run_to_cellar(GameState.demo, run, _dungeon_cfg, died, reason)
+		_feedback_label.text = "本局肉鸽已结束，点击按钮回到餐厅开始日常经营"
 		_reward_title_label.text = "探索中止 · %s" % reason
 		var floor_line: String = ""
 		if bool(summary.get("floor_applied", false)):
@@ -331,6 +333,7 @@ func _render_reward_cards() -> void:
 
 		var desc_lbl: Label = Label.new()
 		desc_lbl.theme_type_variation = &"StatusLabel"
+		desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		desc_lbl.text = str(card_def.get("text", ""))
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(desc_lbl)

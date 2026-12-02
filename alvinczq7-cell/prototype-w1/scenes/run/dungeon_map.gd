@@ -48,8 +48,19 @@ func _ready() -> void:
 		GameState.state_changed.connect(_refresh)
 
 	_ensure_map_ready()
+	_sync_initial_event_hint()
 	_check_auto_finish()
 	_refresh()
+
+
+func _sync_initial_event_hint() -> void:
+	var run: RunState = GameState.run
+	if run.current_layer <= 0:
+		_last_event_text = "请选择第 1 层的任意入口节点出发（第 7 层 Boss 可走旁边路径绕开）。"
+	elif DungeonMapGen.can_retreat_now(run, _dungeon_cfg):
+		_last_event_text = "当前位于第 %d 层（非战斗节点），可选择下一层相邻节点继续深入，或直接撤离回店。" % run.current_layer
+	else:
+		_last_event_text = "已通过第 %d 层战斗！请选择下一层相邻节点前进（抵达问号事件或商店节点后可撤离回店）。" % run.current_layer
 
 
 func _ensure_map_ready() -> void:
