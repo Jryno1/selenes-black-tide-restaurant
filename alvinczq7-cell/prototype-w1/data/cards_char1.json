@@ -1,0 +1,297 @@
+{
+  "schema_version": 1,
+  "comment": "角色 1（无脑灌伤）卡牌、费用、稀有度与掉落权重，照抄 Shadorange/character/角色1/game.py",
+  "character": {
+    "id": "char_1",
+    "name": "角色 1 · 无脑灌伤",
+    "hp": 50,
+    "draw_per_turn": 6,
+    "max_hand": 10,
+    "ability_text": "每回合多抽一张牌（基础 5 + 1 = 6）",
+    "starter_deck": [
+      "strike", "strike", "strike", "strike",
+      "defend", "defend", "defend", "defend",
+      "heavy_strike"
+    ]
+  },
+  "power_rules": {
+    "save_energy_cost_multiplier": 0.75,
+    "fight_stronger_damage_threshold": 10,
+    "stretch_damage_threshold": 5
+  },
+  "reward_odds": {
+    "white_base": 0.80,
+    "blue_base": 0.17,
+    "gold_base": 0.03,
+    "blue_step_per_layer": 0.03,
+    "gold_step_per_layer": 0.02,
+    "blue_cap": 0.45,
+    "gold_cap": 0.25,
+    "white_floor": 0.05,
+    "choices_count": 3
+  },
+  "shop_prices": {
+    "white": 30,
+    "blue": 55,
+    "gold": 90,
+    "stamina_pack_amount": 20,
+    "stamina_pack_price": 40,
+    "hp_pack_amount": 10,
+    "hp_pack_price": 30
+  },
+  "cards": {
+    "strike": {
+      "id": "strike",
+      "name": "打击",
+      "kind": "attack",
+      "rarity": "white",
+      "cost": 1,
+      "in_reward_pool": false,
+      "exhaust": false,
+      "text": "打 6",
+      "ops": [["dmg", 6]]
+    },
+    "defend": {
+      "id": "defend",
+      "name": "防御",
+      "kind": "skill",
+      "rarity": "white",
+      "cost": 1,
+      "in_reward_pool": false,
+      "exhaust": false,
+      "text": "防 5",
+      "ops": [["block", 5]]
+    },
+    "heavy_strike": {
+      "id": "heavy_strike",
+      "name": "重击",
+      "kind": "attack",
+      "rarity": "white",
+      "cost": 4,
+      "in_reward_pool": false,
+      "exhaust": false,
+      "text": "打 20",
+      "ops": [["dmg", 20]]
+    },
+    "double_strike": {
+      "id": "double_strike",
+      "name": "双重打击",
+      "kind": "attack",
+      "rarity": "white",
+      "cost": 1,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "打 5×2",
+      "ops": [["dmg", 5], ["dmg", 5]]
+    },
+    "shield_counter": {
+      "id": "shield_counter",
+      "name": "盾反",
+      "kind": "attack",
+      "rarity": "white",
+      "cost": 1,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "打 5 防 5",
+      "ops": [["dmg", 5], ["block", 5]]
+    },
+    "quick_strike": {
+      "id": "quick_strike",
+      "name": "迅捷打击",
+      "kind": "attack",
+      "rarity": "white",
+      "cost": 1,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "打 7 抽 1",
+      "ops": [["dmg", 7], ["draw", 1]]
+    },
+    "cleave": {
+      "id": "cleave",
+      "name": "横劈",
+      "kind": "attack",
+      "rarity": "white",
+      "cost": 1,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "全体 7",
+      "ops": [["dmg_all", 7]]
+    },
+    "all_out_strike": {
+      "id": "all_out_strike",
+      "name": "全力打击",
+      "kind": "attack",
+      "rarity": "blue",
+      "cost": 3,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "打 25，下回合自身虚弱",
+      "ops": [["dmg", 25], ["weak_self"]]
+    },
+    "multi_strike": {
+      "id": "multi_strike",
+      "name": "多重打击",
+      "kind": "attack",
+      "rarity": "blue",
+      "cost": 3,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "打 6 × 手牌攻击数（含本张）",
+      "ops": [["dmg_hand", 6]]
+    },
+    "enrage": {
+      "id": "enrage",
+      "name": "激怒",
+      "kind": "skill",
+      "rarity": "white",
+      "cost": 1,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "怒气 +5",
+      "ops": [["rage", 5]]
+    },
+    "focus": {
+      "id": "focus",
+      "name": "凝神",
+      "kind": "skill",
+      "rarity": "white",
+      "cost": 2,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "敏捷 +4",
+      "ops": [["dex", 4]]
+    },
+    "haste": {
+      "id": "haste",
+      "name": "疾速",
+      "kind": "skill",
+      "rarity": "white",
+      "cost": 1,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "抽 3",
+      "ops": [["draw", 3]]
+    },
+    "parry": {
+      "id": "parry",
+      "name": "招架",
+      "kind": "skill",
+      "rarity": "blue",
+      "cost": 2,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "防 8，本回合反弹格挡伤害",
+      "ops": [["block", 8], ["thorns"]]
+    },
+    "dodge": {
+      "id": "dodge",
+      "name": "闪避",
+      "kind": "skill",
+      "rarity": "white",
+      "cost": 1,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "防 6 抽 2",
+      "ops": [["block", 6], ["draw", 2]]
+    },
+    "overdraft": {
+      "id": "overdraft",
+      "name": "透支",
+      "kind": "skill",
+      "rarity": "white",
+      "cost": 1,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "怒气 +10，下回合攻击 -3",
+      "ops": [["rage", 10], ["flat_penalty", 3]]
+    },
+    "double_cast": {
+      "id": "double_cast",
+      "name": "双重释放",
+      "kind": "skill",
+      "rarity": "gold",
+      "cost": 2,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "下一张牌打出两次",
+      "ops": [["double_next"]]
+    },
+    "heavy_armor": {
+      "id": "heavy_armor",
+      "name": "重甲",
+      "kind": "skill",
+      "rarity": "blue",
+      "cost": 3,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "防 13，下回合缓慢",
+      "ops": [["block", 13], ["slow_self"]]
+    },
+    "workout": {
+      "id": "workout",
+      "name": "锻炼",
+      "kind": "skill",
+      "rarity": "blue",
+      "cost": 2,
+      "in_reward_pool": true,
+      "exhaust": false,
+      "text": "力量 +2（本场保留）",
+      "ops": [["str", 2]]
+    },
+    "fight_stronger": {
+      "id": "fight_stronger",
+      "name": "越战越勇",
+      "kind": "power",
+      "rarity": "blue",
+      "cost": 2,
+      "in_reward_pool": true,
+      "exhaust": true,
+      "text": "能力：每造成 10 伤抽 1（消耗）",
+      "ops": [["power", "fight_stronger"]]
+    },
+    "save_energy": {
+      "id": "save_energy",
+      "name": "省力",
+      "kind": "power",
+      "rarity": "gold",
+      "cost": 2,
+      "in_reward_pool": true,
+      "exhaust": true,
+      "text": "能力：卡牌体力费用 ×0.75 向下取整（消耗）",
+      "ops": [["power", "save_energy"]]
+    },
+    "stretch": {
+      "id": "stretch",
+      "name": "拉伸",
+      "kind": "power",
+      "rarity": "gold",
+      "cost": 2,
+      "in_reward_pool": true,
+      "exhaust": true,
+      "text": "能力：每造成 5 伤得 1 格挡（消耗）",
+      "ops": [["power", "stretch"]]
+    },
+    "pierce_bleed": {
+      "id": "pierce_bleed",
+      "name": "刺伤",
+      "kind": "power",
+      "rarity": "gold",
+      "cost": 3,
+      "in_reward_pool": true,
+      "exhaust": true,
+      "text": "能力：每次造成伤害施加 1 层流血（消耗）",
+      "ops": [["power", "pierce_bleed"]]
+    },
+    "vortex": {
+      "id": "vortex",
+      "name": "漩涡",
+      "kind": "attack",
+      "rarity": "gold",
+      "cost": 1,
+      "in_reward_pool": false,
+      "exhaust": false,
+      "text": "打 30，敌人眩晕 1 回合（事件卡）",
+      "ops": [["dmg", 30], ["stun"]]
+    }
+  }
+}

@@ -17,6 +17,7 @@ func run_all(load_scenes_with_autoloads: bool = false) -> Dictionary:
 	passed = 0
 
 	_test_w1_initial_config()
+	_test_all_data_configs()
 	_test_core_state_roundtrip()
 	_test_game_state_and_save_manager()
 	_test_palette_and_theme_compliance()
@@ -68,6 +69,42 @@ func _test_w1_initial_config() -> void:
 	_assert_eq(run.stamina, 130, "W1 肉鸽当前体力应默认为 130")
 	_assert_eq(run.max_hp, 50, "角色 1 初始血量应为 50")
 	_assert_eq(run.run_gold, 50, "肉鸽局内初始金币应为 50")
+
+
+func _test_all_data_configs() -> void:
+	var demo_cfg: Dictionary = DataLoaderScript.read_json_file("res://data/demo_config.json")
+	_assert_true(not demo_cfg.is_empty(), "demo_config.json 可解析")
+	var recipes: Dictionary = demo_cfg.get("recipes", {})
+	_assert_eq(int((recipes.get("dish_a", {}) as Dictionary).get("cook_minutes", 0)), 30, "dish_a 耗时 30min")
+	_assert_eq(int((recipes.get("dish_a", {}) as Dictionary).get("price", 0)), 100, "dish_a 售价 100")
+	_assert_eq(int((recipes.get("dish_b", {}) as Dictionary).get("cook_minutes", 0)), 50, "dish_b 耗时 50min")
+	_assert_eq(int((recipes.get("dish_b", {}) as Dictionary).get("price", 0)), 300, "dish_b 售价 300")
+	var rep_rules: Dictionary = demo_cfg.get("reputation_rules", {})
+	_assert_eq(float(rep_rules.get("k", 0.0)), 1.5, "风评涨速 k = 1.5")
+	_assert_eq(float(rep_rules.get("s0", 0.0)), 0.9, "风评及格线 s0 = 0.9")
+
+	var cards_cfg: Dictionary = DataLoaderScript.read_json_file("res://data/cards_char1.json")
+	_assert_true(not cards_cfg.is_empty(), "cards_char1.json 可解析")
+	var starter: Array = (cards_cfg.get("character", {}) as Dictionary).get("starter_deck", [])
+	_assert_eq(starter.size(), 9, "角色 1 初始卡组应为 9 张（4 打击 + 4 防御 + 1 重击）")
+	var cards_dict: Dictionary = cards_cfg.get("cards", {})
+	_assert_true(cards_dict.size() >= 22, "角色 1 完整卡库应至少含 22 张卡")
+	for cid in starter:
+		_assert_true(cards_dict.has(str(cid)), "初始卡存在于卡库: %s" % str(cid))
+
+	var enemies_cfg: Dictionary = DataLoaderScript.read_json_file("res://data/enemies_map1.json")
+	_assert_true(not enemies_cfg.is_empty(), "enemies_map1.json 可解析")
+	var enemies_dict: Dictionary = enemies_cfg.get("enemies", {})
+	_assert_eq(int((enemies_dict.get("enemy_1", {}) as Dictionary).get("hp", 0)), 50, "敌怪 1 血量 50")
+	_assert_eq(int((enemies_dict.get("elite_1", {}) as Dictionary).get("hp", 0)), 92, "精英 1 血量 92")
+	_assert_eq(int((enemies_dict.get("boss_treant", {}) as Dictionary).get("hp", 0)), 280, "大树精血量 280")
+
+	var dungeon_cfg: Dictionary = DataLoaderScript.read_json_file("res://data/dungeon_config.json")
+	_assert_true(not dungeon_cfg.is_empty(), "dungeon_config.json 可解析")
+	var drops: Dictionary = dungeon_cfg.get("node_drops", {})
+	_assert_eq(int((drops.get("weak", {}) as Dictionary).get("meat", 0)), 15, "弱怪基础掉肉 15")
+	_assert_eq(int((drops.get("boss", {}) as Dictionary).get("meat", 0)), 55, "Boss 基础掉肉 55")
+	_assert_eq(int((dungeon_cfg.get("rules", {}) as Dictionary).get("w1_meat_floor", 0)), 154, "W1 保底肉 154")
 
 
 func _test_core_state_roundtrip() -> void:

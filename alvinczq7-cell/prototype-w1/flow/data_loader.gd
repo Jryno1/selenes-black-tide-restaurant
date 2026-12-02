@@ -4,6 +4,10 @@ extends Node
 
 const DATA_DIR: String = "res://data/"
 const W1_INITIAL_FILE: String = "w1_initial.json"
+const DEMO_CONFIG_FILE: String = "demo_config.json"
+const CARDS_CHAR1_FILE: String = "cards_char1.json"
+const ENEMIES_MAP1_FILE: String = "enemies_map1.json"
+const DUNGEON_CONFIG_FILE: String = "dungeon_config.json"
 
 var _cache: Dictionary = {}
 
@@ -35,6 +39,22 @@ func load_json(relative_path: String, force_reload: bool = false) -> Dictionary:
 
 func get_w1_initial(force_reload: bool = false) -> Dictionary:
 	return load_json(W1_INITIAL_FILE, force_reload)
+
+
+func get_demo_config(force_reload: bool = false) -> Dictionary:
+	return load_json(DEMO_CONFIG_FILE, force_reload)
+
+
+func get_cards_char1(force_reload: bool = false) -> Dictionary:
+	return load_json(CARDS_CHAR1_FILE, force_reload)
+
+
+func get_enemies_map1(force_reload: bool = false) -> Dictionary:
+	return load_json(ENEMIES_MAP1_FILE, force_reload)
+
+
+func get_dungeon_config(force_reload: bool = false) -> Dictionary:
+	return load_json(DUNGEON_CONFIG_FILE, force_reload)
 
 
 func clear_cache() -> void:

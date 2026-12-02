@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "comment": "肉鸽地图生成、掉落表、深度系数与简化事件配置，照抄 W1数值清单 第六节与 Shadorange/map/系统-肉鸽地图.md",
+  "rules": {
+    "layers_per_block": 7,
+    "min_nodes_per_layer": 2,
+    "max_nodes_per_layer": 3,
+    "boss_row_mode": "fixed_layer_7",
+    "boss_row_modes": ["fixed_layer_7", "random_6_or_7"],
+    "elite_min_row_index": 1,
+    "elite_max_row_index": 4,
+    "room_entry_stamina_cost_mode": "with_cost_3",
+    "room_entry_stamina_cost_options": {
+      "with_cost_3": 3,
+      "no_cost_0": 0
+    },
+    "death_loses_loot": true,
+    "w1_floor_applies_on_death": true,
+    "w1_meat_floor": 154
+  },
+  "node_weights": {
+    "weak": 3,
+    "trio": 2,
+    "strong": 2,
+    "event": 3,
+    "shop": 1
+  },
+  "depth_multipliers": [
+    { "min_layer": 1, "max_layer": 7, "multiplier": 1.0 },
+    { "min_layer": 8, "max_layer": 14, "multiplier": 1.4 },
+    { "min_layer": 15, "max_layer": 999, "multiplier": 1.8 }
+  ],
+  "node_drops": {
+    "weak": {
+      "meat": 15,
+      "seasoning": 4,
+      "special_item_chance": 0.0,
+      "guaranteed_special_item": 0,
+      "run_gold_min": 12,
+      "run_gold_max": 22
+    },
+    "trio": {
+      "meat": 20,
+      "seasoning": 6,
+      "special_item_chance": 0.0,
+      "guaranteed_special_item": 0,
+      "run_gold_min": 14,
+      "run_gold_max": 24
+    },
+    "strong": {
+      "meat": 25,
+      "seasoning": 9,
+      "special_item_chance": 0.0,
+      "guaranteed_special_item": 0,
+      "run_gold_min": 16,
+      "run_gold_max": 26
+    },
+    "elite": {
+      "meat": 35,
+      "seasoning": 13,
+      "special_item_chance": 0.30,
+      "guaranteed_special_item": 0,
+      "run_gold_min": 30,
+      "run_gold_max": 40
+    },
+    "boss": {
+      "meat": 55,
+      "seasoning": 16,
+      "special_item_chance": 0.0,
+      "guaranteed_special_item": 1,
+      "run_gold_min": 60,
+      "run_gold_max": 60
+    },
+    "event": {
+      "meat_min": 10,
+      "meat_max": 15,
+      "seasoning_min": 0,
+      "seasoning_max": 5,
+      "empty_chance": 0.20,
+      "run_gold_min": 0,
+      "run_gold_max": 25
+    },
+    "shop": {
+      "meat": 0,
+      "seasoning": 0,
+      "special_item_chance": 0.0,
+      "guaranteed_special_item": 0,
+      "run_gold_min": 0,
+      "run_gold_max": 0
+    }
+  },
+  "quick_events": [
+    {
+      "id": "sprite",
+      "name": "林中的精灵",
+      "summary": "捡到精灵尘并服下：体力 +12，生命 +5",
+      "stamina_delta": 12,
+      "hp_delta": 5,
+      "run_gold_delta": 0,
+      "bonus_meat": 0
+    },
+    {
+      "id": "beast_corpse",
+      "name": "猛兽尸体（角色 1）",
+      "summary": "从林间猛兽尸体采集怪物肉：肉 +30",
+      "stamina_delta": 0,
+      "hp_delta": 0,
+      "run_gold_delta": 0,
+      "bonus_meat": 30
+    },
+    {
+      "id": "roadside_gold",
+      "name": "林间遗落钱袋",
+      "summary": "顺手捡到路边散落金币与食材：金币 +25",
+      "stamina_delta": 0,
+      "hp_delta": 0,
+      "run_gold_delta": 25,
+      "bonus_meat": 0
+    },
+    {
+      "id": "bbq_stall",
+      "name": "神秘烧烤摊",
+      "summary": "花 15 金币吃了一串烤肉（不够则免费试吃少许）：生命 +10，体力 +15",
+      "stamina_delta": 15,
+      "hp_delta": 10,
+      "run_gold_delta": -15,
+      "bonus_meat": 0
+    }
+  ]
+}

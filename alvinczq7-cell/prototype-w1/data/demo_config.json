@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "comment": "经营供给与风评结算参数，照抄 docs/10-design/W1数值清单.md 与 系统-经营供给.md",
+  "recipes": {
+    "dish_a": {
+      "id": "dish_a",
+      "name": "成品菜 A（烤肉·暂名）",
+      "short_name": "成品菜 A",
+      "cook_minutes": 30,
+      "price": 100,
+      "tier": "low",
+      "ingredients": {
+        "meat": 1,
+        "veg_a": 1
+      }
+    },
+    "dish_b": {
+      "id": "dish_b",
+      "name": "成品菜 B",
+      "short_name": "成品菜 B",
+      "cook_minutes": 50,
+      "price": 300,
+      "tier": "mid",
+      "ingredients": {
+        "meat": 1,
+        "veg_b": 1,
+        "seasoning": 1
+      }
+    }
+  },
+  "kitchen": {
+    "minutes_per_hour": 60
+  },
+  "reputation_rules": {
+    "k": 1.5,
+    "s0": 0.9,
+    "min_reputation": 0.0,
+    "max_reputation": 100.0,
+    "guest_divisor": 100.0,
+    "dishes_per_guest_min": 2.0,
+    "dishes_per_guest_max": 3.0,
+    "dishes_per_guest_expected": 2.5,
+    "demand_mode": "random_2_to_3",
+    "demand_modes": [
+      "random_2_to_3",
+      "fixed_2_5_floor"
+    ],
+    "satisfaction_denominator_mode": "int_demand",
+    "satisfaction_denominator_modes": [
+      "int_demand",
+      "raw_float_demand"
+    ],
+    "midnight_death_check_enabled": false,
+    "midnight_death_chance": 0.05,
+    "midnight_death_reputation_penalty": -0.3
+  }
+}

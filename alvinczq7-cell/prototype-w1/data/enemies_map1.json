@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "comment": "地图 1 敌怪数值与意图循环，照抄 Shadorange/character/角色1/game.py",
+  "loop_scaling": {
+    "hp_multiplier_per_block": 0.35,
+    "strength_bonus_per_block": 2
+  },
+  "slime_rules": {
+    "small_merge_hp_threshold": 6,
+    "medium_hp": 30,
+    "medium_absorb_hp_bonus": 15,
+    "split_small_count": 2,
+    "split_small_hp": 10
+  },
+  "pools": {
+    "weak": ["enemy_1", "enemy_2", "enemy_3"],
+    "trio": ["trio_wave"],
+    "strong": ["enemy_5", "enemy_6", "enemy_7"],
+    "elite": ["elite_1", "elite_2"],
+    "boss": ["boss_treant"]
+  },
+  "enemies": {
+    "enemy_1": {
+      "id": "enemy_1",
+      "name": "敌怪 1",
+      "hp": 50,
+      "kind": "",
+      "intents": [
+        ["atk", 16, 1],
+        ["str", 5],
+        ["atk", 21, 1]
+      ]
+    },
+    "enemy_2": {
+      "id": "enemy_2",
+      "name": "敌怪 2",
+      "hp": 55,
+      "kind": "",
+      "intents": [
+        ["multi", [["debuff", "weak"], ["str", 10]]],
+        ["atk", 23, 1]
+      ]
+    },
+    "enemy_3": {
+      "id": "enemy_3",
+      "name": "敌怪 3",
+      "hp": 45,
+      "kind": "",
+      "intents": [
+        ["multi", [["atk", 13, 1], ["blk", 5]]],
+        ["str", 5],
+        ["multi", [["atk", 18, 1], ["blk", 5]]]
+      ]
+    },
+    "trio_a": {
+      "id": "trio_a",
+      "name": "三小只·20",
+      "hp": 20,
+      "kind": "",
+      "intents": [
+        ["atk", 11, 1],
+        ["debuff", "slow"]
+      ]
+    },
+    "trio_b": {
+      "id": "trio_b",
+      "name": "三小只·35",
+      "hp": 35,
+      "kind": "",
+      "intents": [
+        ["str", 5],
+        ["atk", 20, 1]
+      ]
+    },
+    "trio_c": {
+      "id": "trio_c",
+      "name": "三小只·15",
+      "hp": 15,
+      "kind": "",
+      "intents": [
+        ["debuff", "slow"],
+        ["atk", 12, 1]
+      ]
+    },
+    "enemy_5": {
+      "id": "enemy_5",
+      "name": "敌怪 5",
+      "hp": 63,
+      "kind": "",
+      "intents": [
+        ["atk", 23, 1],
+        ["multi", [["blk", 6], ["str", 5]]],
+        ["atk", 15, 2]
+      ]
+    },
+    "enemy_6": {
+      "id": "enemy_6",
+      "name": "敌怪 6",
+      "hp": 60,
+      "kind": "",
+      "intents": [
+        ["multi", [["blk", 7], ["debuff", "vuln"], ["debuff", "slow"]]],
+        ["multi", [["atk", 18, 1], ["rage", 3]]],
+        ["atk", 8, 3]
+      ]
+    },
+    "enemy_7": {
+      "id": "enemy_7",
+      "name": "敌怪 7",
+      "hp": 50,
+      "kind": "",
+      "intents": [
+        ["atk", 4, 4],
+        ["multi", [["drain", 9], ["rage", 2]]],
+        ["atk", 6, 4]
+      ]
+    },
+    "elite_1": {
+      "id": "elite_1",
+      "name": "精英 1",
+      "hp": 92,
+      "kind": "",
+      "intents": [
+        ["atk", 21, 1],
+        ["str", 5],
+        ["atk", 26, 1]
+      ]
+    },
+    "slime_small": {
+      "id": "slime_small",
+      "name": "史莱姆·小只",
+      "hp": 20,
+      "kind": "slime_small",
+      "intents": [
+        ["atk", 4, 1],
+        ["multi", [["debuff", "weak"], ["str", 2]]],
+        ["atk", 6, 1]
+      ]
+    },
+    "slime_medium": {
+      "id": "slime_medium",
+      "name": "史莱姆·中只",
+      "hp": 30,
+      "kind": "slime_medium",
+      "intents": [
+        ["atk", 8, 1],
+        ["multi", [["debuff", "weak"], ["str", 4]]],
+        ["atk", 12, 1]
+      ]
+    },
+    "boss_treant": {
+      "id": "boss_treant",
+      "name": "大树精",
+      "hp": 280,
+      "kind": "boss",
+      "intents": [
+        ["entangle", 6],
+        ["atk", 21, 1],
+        ["str", 5],
+        ["atk", 26, 1]
+      ]
+    }
+  }
+}
