@@ -19,6 +19,11 @@
     "fight_stronger_damage_threshold": 10,
     "stretch_damage_threshold": 5
   },
+  "status_rules": {
+    "weak_damage_multiplier": 0.5,
+    "slow_block_reduction": 0.25,
+    "vuln_damage_multiplier": 1.5
+  },
   "reward_odds": {
     "white_base": 0.80,
     "blue_base": 0.17,
@@ -36,6 +41,7 @@
     "gold": 90,
     "stamina_pack_amount": 20,
     "stamina_pack_price": 40,
+    "stamina_pack_cap_to_max": true,
     "hp_pack_amount": 10,
     "hp_pack_price": 30
   },

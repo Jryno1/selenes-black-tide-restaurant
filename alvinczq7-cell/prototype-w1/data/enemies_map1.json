@@ -19,6 +19,10 @@
     "elite": ["elite_1", "elite_2"],
     "boss": ["boss_treant"]
   },
+  "waves": {
+    "trio_wave": ["trio_a", "trio_b", "trio_c"],
+    "elite_2": ["slime_small", "slime_small", "slime_small", "slime_small"]
+  },
   "enemies": {
     "enemy_1": {
       "id": "enemy_1",

@@ -105,13 +105,11 @@ func spawn_enemies_for_node(
 					wave = _pick_from_array(pools.get("weak", ["enemy_1"]))
 
 	var spawned: Array[Dictionary] = []
-	if wave == "trio_wave":
-		spawned.append(_instantiate_enemy("trio_a"))
-		spawned.append(_instantiate_enemy("trio_b"))
-		spawned.append(_instantiate_enemy("trio_c"))
-	elif wave == "elite_2":
-		for _i in range(4):
-			spawned.append(_instantiate_enemy("slime_small"))
+	var waves: Dictionary = enemies_cfg.get("waves", {})
+	if waves.has(wave):
+		var wave_list: Array = waves[wave]
+		for enemy_id in wave_list:
+			spawned.append(_instantiate_enemy(str(enemy_id)))
 	else:
 		spawned.append(_instantiate_enemy(wave))
 
@@ -421,12 +419,14 @@ func _execute_op(op: Array, target_idx: int) -> void:
 
 
 func _attack_enemy(enemy: Dictionary, base_dmg: int) -> int:
+	var status_rules: Dictionary = cards_cfg.get("status_rules", {})
+	var weak_mul: float = float(status_rules.get("weak_damage_multiplier", 0.5))
 	var dmg: int = base_dmg + run_state.strength
 	if run_state.rage > 0:
 		dmg += run_state.rage
 		run_state.rage = 0
 	if run_state.weak > 0:
-		dmg = int(dmg / 2)
+		dmg = int(floor(float(dmg) * weak_mul))
 	if flat_penalty > 0:
 		dmg = maxi(0, dmg - flat_penalty)
 	var enemy_bleed: int = int(enemy.get("bleed", 0))
@@ -466,9 +466,11 @@ func _attack_enemy(enemy: Dictionary, base_dmg: int) -> int:
 
 
 func _player_gain_block(amount: int) -> void:
+	var status_rules: Dictionary = cards_cfg.get("status_rules", {})
+	var slow_red: float = float(status_rules.get("slow_block_reduction", 0.25))
 	var n: int = amount
 	if run_state.slow > 0:
-		n = int(floor(float(n) * 0.75))
+		n = int(floor(float(n) * (1.0 - slow_red)))
 	n += run_state.dexterity
 	if n > 0:
 		run_state.block += n
@@ -508,18 +510,21 @@ func _apply_intent(enemy: Dictionary, intent: Array) -> void:
 		return
 	match kind:
 		"atk":
+			var status_rules: Dictionary = cards_cfg.get("status_rules", {})
+			var weak_mul: float = float(status_rules.get("weak_damage_multiplier", 0.5))
+			var vuln_mul: float = float(status_rules.get("vuln_damage_multiplier", 1.5))
 			var base: int = int(intent[1])
 			var hits: int = int(intent[2])
 			for _h in range(hits):
 				var d: int = maxi(0, base + int(enemy["strength"]))
 				if int(enemy.get("weak", 0)) > 0:
-					d = int(d / 2)
+					d = int(floor(float(d) * weak_mul))
 					enemy["weak"] = int(enemy["weak"]) - 1
 				if int(enemy.get("rage", 0)) > 0:
 					d += int(enemy["rage"])
 					enemy["rage"] = 0
 				if vuln > 0:
-					d = int(floor(float(d) * 1.5))
+					d = int(floor(float(d) * vuln_mul))
 				var res: Dictionary = _player_take_damage(d)
 				var taken: int = int(res["taken"])
 				var blocked: int = int(res["blocked"])

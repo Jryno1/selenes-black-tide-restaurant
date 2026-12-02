@@ -16,7 +16,9 @@ func run_all() -> Dictionary:
 	_test_combat_damage_block_and_statuses()
 	_test_combat_piles_powers_and_exhaust()
 	_test_combat_stamina_retreat_and_boss_reward()
+	_test_config_driven_combat_rules()
 	_test_loot_depth_and_w1_floor()
+	_test_shop_purchases()
 
 	return {
 		"passed": passed,
@@ -278,3 +280,118 @@ func _test_loot_depth_and_w1_floor() -> void:
 	var sum3: Dictionary = DungeonLoot.finalize_run_to_cellar(demo3, run3, d_cfg, false, "撤离")
 	_assert_true(not bool(sum3["floor_applied"]), "W2 不再享受保底")
 	_assert_eq(int(demo3.ingredient["meat"]), 80, "W2 带回 80 肉应保持 80")
+
+
+func _test_config_driven_combat_rules() -> void:
+	var cards_cfg: Dictionary = DataLoaderScript.read_json_file("res://data/cards_char1.json")
+	var enemies_cfg: Dictionary = DataLoaderScript.read_json_file("res://data/enemies_map1.json")
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 314
+
+	# 1. elite_2 从 enemies_map1.json waves 刷 4 只 slime_small，改配置为 3 只即刷 3 只
+	var run: RunState = _make_run_state()
+	var engine: CombatEngine = CombatEngine.new()
+	engine.setup(run, cards_cfg, enemies_cfg, rng)
+	engine.start_battle("elite", 0, 2, "elite_2")
+	_assert_eq(engine.enemies.size(), 4, "默认配置下 elite_2 应刷出 4 只小史莱姆")
+	for e in engine.enemies:
+		_assert_eq(str(e["id"]), "slime_small", "elite_2 刷出的应为 slime_small")
+
+	var custom_enemies: Dictionary = enemies_cfg.duplicate(true)
+	(custom_enemies["waves"] as Dictionary)["elite_2"] = ["slime_small", "slime_small", "slime_small"]
+	engine.setup(run, cards_cfg, custom_enemies, rng)
+	engine.start_battle("elite", 0, 2, "elite_2")
+	_assert_eq(engine.enemies.size(), 3, "修改 waves.elite_2 配置为 3 只后应刷出 3 只")
+
+	# 2. 虚弱伤害倍率 & 缓慢格挡减免从 cards_char1.json status_rules 读取
+	engine.setup(run, cards_cfg, enemies_cfg, rng)
+	engine.start_battle("weak", 0, 0, "enemy_1")
+	run.weak = 1
+	run.slow = 1
+	engine.hand = ["heavy_strike", "heavy_armor"]
+	# 重击 20 × 0.5 = 10 伤 -> 敌怪 50 -> 40
+	engine.play_card(0, 0)
+	_assert_eq(int(engine.enemies[0]["hp"]), 40, "默认虚弱 ×0.5：20 伤应变为 10 伤（50->40）")
+	# 重甲 13 × (1 - 0.25) = floor(9.75) = 9 格挡
+	engine.play_card(0, 0)
+	_assert_eq(run.block, 9, "默认缓慢 -25%：13 格挡应变为 9 格挡")
+
+	# 改配置表为虚弱 ×0.25、缓慢 -50% 验证确实走配置而非写死
+	var custom_cards: Dictionary = cards_cfg.duplicate(true)
+	(custom_cards["status_rules"] as Dictionary)["weak_damage_multiplier"] = 0.25
+	(custom_cards["status_rules"] as Dictionary)["slow_block_reduction"] = 0.5
+	engine.setup(run, custom_cards, enemies_cfg, rng)
+	engine.start_battle("weak", 0, 0, "enemy_1")
+	run.weak = 1
+	run.slow = 1
+	engine.hand = ["heavy_strike", "heavy_armor"]
+	engine.play_card(0, 0)
+	_assert_eq(int(engine.enemies[0]["hp"]), 45, "自定义虚弱 ×0.25：20 伤应变为 5 伤（50->45）")
+	engine.play_card(0, 0)
+	_assert_eq(run.block, 6, "自定义缓慢 -50%：13 格挡应变为 floor(6.5)=6 格挡")
+
+
+func _test_shop_purchases() -> void:
+	var cards_cfg: Dictionary = DataLoaderScript.read_json_file("res://data/cards_char1.json")
+	var run: RunState = _make_run_state()
+	run.run_gold = 200
+	run.stamina = 90 # max_stamina = 130
+	run.hp = 35      # max_hp = 50
+
+	# 1. 买体力包（正常 +20，扣 40 金）
+	var st1: Dictionary = DungeonLoot.buy_shop_stamina(run, cards_cfg)
+	_assert_true(bool(st1["ok"]), "体力未满且金币足够应可买体力包")
+	_assert_eq(int(st1["cost"]), 40, "体力包价格 40 金")
+	_assert_eq(int(st1["gained"]), 20, "常规应恢复 20 体力")
+	_assert_eq(run.stamina, 110, "体力应从 90 升至 110")
+	_assert_eq(run.run_gold, 160, "金币应从 200 扣至 160")
+
+	# 2. 体力接近上限（120 -> 封顶 130，实增 10）
+	run.stamina = 120
+	var st2: Dictionary = DungeonLoot.buy_shop_stamina(run, cards_cfg)
+	_assert_true(bool(st2["ok"]), "120/130 应允许买体力包并封顶")
+	_assert_eq(int(st2["gained"]), 10, "封顶模式下 120+20 应实增 10")
+	_assert_eq(run.stamina, 130, "封顶模式下体力不超过 max_stamina 130")
+	_assert_eq(run.run_gold, 120, "金币应扣至 120")
+
+	# 3. 满体力在封顶模式下拒绝购买且不扣钱
+	var st3: Dictionary = DungeonLoot.buy_shop_stamina(run, cards_cfg)
+	_assert_true(not bool(st3["ok"]), "满体力封顶模式下应拒买体力包")
+	_assert_eq(run.run_gold, 120, "拒买后金币不变")
+
+	# 4. 关闭封顶开关（stamina_pack_cap_to_max = false）时允许溢出
+	var overflow_cfg: Dictionary = cards_cfg.duplicate(true)
+	(overflow_cfg["shop_prices"] as Dictionary)["stamina_pack_cap_to_max"] = false
+	var st4: Dictionary = DungeonLoot.buy_shop_stamina(run, overflow_cfg)
+	_assert_true(bool(st4["ok"]), "关闭体力封顶后满体力可继续购买")
+	_assert_eq(run.stamina, 150, "关闭封顶后体力应增至 150")
+	_assert_eq(run.run_gold, 80, "金币扣至 80")
+
+	# 5. 买生命包（35 -> 45 扣 30；45 -> 封顶 50 扣 30；满血 50 拒买）
+	var hp1: Dictionary = DungeonLoot.buy_shop_hp(run, cards_cfg)
+	_assert_true(bool(hp1["ok"]), "35/50 应可买生命包")
+	_assert_eq(run.hp, 45, "生命应从 35 升至 45")
+	_assert_eq(run.run_gold, 50, "金币扣至 50")
+
+	var hp2: Dictionary = DungeonLoot.buy_shop_hp(run, cards_cfg)
+	_assert_true(bool(hp2["ok"]), "45/50 买生命包应封顶 50")
+	_assert_eq(int(hp2["gained"]), 5, "45/50 实回 5 点")
+	_assert_eq(run.hp, 50, "生命封顶 50")
+	_assert_eq(run.run_gold, 20, "金币扣至 20")
+
+	var hp3: Dictionary = DungeonLoot.buy_shop_hp(run, cards_cfg)
+	_assert_true(not bool(hp3["ok"]), "满血应拒买生命包")
+
+	# 6. 买卡：金币不足 20 买不起白卡 30；补足金币后买白/蓝/金卡分别扣 30/55/90 并入 deck
+	var c_fail: Dictionary = DungeonLoot.buy_shop_card(run, "quick_strike", cards_cfg)
+	_assert_true(not bool(c_fail["ok"]), "20 金应买不起 30 金白卡")
+	var deck_before: int = run.deck.size()
+
+	run.run_gold = 175
+	var c_white: Dictionary = DungeonLoot.buy_shop_card(run, "quick_strike", cards_cfg)
+	var c_blue: Dictionary = DungeonLoot.buy_shop_card(run, "heavy_armor", cards_cfg)
+	var c_gold: Dictionary = DungeonLoot.buy_shop_card(run, "double_cast", cards_cfg)
+	_assert_true(bool(c_white["ok"]) and bool(c_blue["ok"]) and bool(c_gold["ok"]), "白/蓝/金三张卡应均可购入")
+	_assert_eq(run.run_gold, 0, "175 - 30 - 55 - 90 应恰好剩 0 金")
+	_assert_eq(run.deck.size(), deck_before + 3, "卡组应新增 3 张卡")
+	_assert_true(run.deck.has("double_cast"), "购入的金卡应存在于 deck")

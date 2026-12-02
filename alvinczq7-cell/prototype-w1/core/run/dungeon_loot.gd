@@ -203,3 +203,108 @@ static func finalize_run_to_cellar(
 	}
 	run.last_summary = summary.duplicate(true)
 	return summary
+
+
+static func get_shop_card_price(card_id: String, cards_cfg: Dictionary) -> int:
+	var cards: Dictionary = cards_cfg.get("cards", {})
+	if not cards.has(card_id):
+		return 0
+	var card_def: Dictionary = cards[card_id]
+	var rarity: String = str(card_def.get("rarity", "white"))
+	var prices: Dictionary = cards_cfg.get("shop_prices", {})
+	return int(prices.get(rarity, int(prices.get("white", 30))))
+
+
+static func can_buy_shop_item(
+	run: RunState,
+	item_kind: String,
+	cards_cfg: Dictionary,
+	card_id: String = ""
+) -> Dictionary:
+	var prices: Dictionary = cards_cfg.get("shop_prices", {})
+	match item_kind:
+		"stamina":
+			var price: int = int(prices.get("stamina_pack_price", 40))
+			var cap_to_max: bool = bool(prices.get("stamina_pack_cap_to_max", true))
+			if run.run_gold < price:
+				return {"ok": false, "price": price, "reason": "金币不足"}
+			if cap_to_max and run.stamina >= run.max_stamina:
+				return {"ok": false, "price": price, "reason": "体力已满"}
+			return {"ok": true, "price": price, "reason": ""}
+		"hp":
+			var price: int = int(prices.get("hp_pack_price", 30))
+			if run.run_gold < price:
+				return {"ok": false, "price": price, "reason": "金币不足"}
+			if run.hp >= run.max_hp:
+				return {"ok": false, "price": price, "reason": "生命已满"}
+			return {"ok": true, "price": price, "reason": ""}
+		"card":
+			var cards: Dictionary = cards_cfg.get("cards", {})
+			if card_id.is_empty() or not cards.has(card_id):
+				return {"ok": false, "price": 0, "reason": "无可购卡牌"}
+			var price: int = get_shop_card_price(card_id, cards_cfg)
+			if run.run_gold < price:
+				return {"ok": false, "price": price, "reason": "金币不足"}
+			return {"ok": true, "price": price, "reason": ""}
+		_:
+			return {"ok": false, "price": 0, "reason": "未知商品类型"}
+
+
+static func buy_shop_stamina(run: RunState, cards_cfg: Dictionary) -> Dictionary:
+	var check: Dictionary = can_buy_shop_item(run, "stamina", cards_cfg)
+	if not bool(check["ok"]):
+		return {"ok": false, "cost": 0, "gained": 0, "message": str(check["reason"])}
+	var prices: Dictionary = cards_cfg.get("shop_prices", {})
+	var price: int = int(check["price"])
+	var amt: int = int(prices.get("stamina_pack_amount", 20))
+	var cap_to_max: bool = bool(prices.get("stamina_pack_cap_to_max", true))
+	var before: int = run.stamina
+	run.run_gold -= price
+	run.stamina = mini(run.max_stamina, before + amt) if cap_to_max else (before + amt)
+	var gained: int = run.stamina - before
+	return {
+		"ok": true,
+		"cost": price,
+		"gained": gained,
+		"stamina_after": run.stamina,
+		"message": "商店补给：购买体力 +%d（花 %d 金币）。" % [gained, price],
+	}
+
+
+static func buy_shop_hp(run: RunState, cards_cfg: Dictionary) -> Dictionary:
+	var check: Dictionary = can_buy_shop_item(run, "hp", cards_cfg)
+	if not bool(check["ok"]):
+		return {"ok": false, "cost": 0, "gained": 0, "message": str(check["reason"])}
+	var prices: Dictionary = cards_cfg.get("shop_prices", {})
+	var price: int = int(check["price"])
+	var amt: int = int(prices.get("hp_pack_amount", 10))
+	var before: int = run.hp
+	run.run_gold -= price
+	run.hp = mini(run.max_hp, before + amt)
+	var gained: int = run.hp - before
+	return {
+		"ok": true,
+		"cost": price,
+		"gained": gained,
+		"hp_after": run.hp,
+		"message": "商店补给：回复生命 +%d（花 %d 金币）。" % [gained, price],
+	}
+
+
+static func buy_shop_card(run: RunState, card_id: String, cards_cfg: Dictionary) -> Dictionary:
+	var check: Dictionary = can_buy_shop_item(run, "card", cards_cfg, card_id)
+	if not bool(check["ok"]):
+		return {"ok": false, "cost": 0, "card_id": "", "message": str(check["reason"])}
+	var price: int = int(check["price"])
+	var cards: Dictionary = cards_cfg.get("cards", {})
+	var card_def: Dictionary = cards[card_id]
+	var card_name: String = str(card_def.get("name", card_id))
+	run.run_gold -= price
+	run.deck.append(card_id)
+	return {
+		"ok": true,
+		"cost": price,
+		"card_id": card_id,
+		"card_name": card_name,
+		"message": "商店购入卡牌「%s」加入卡组（花 %d 金币）。" % [card_name, price],
+	}

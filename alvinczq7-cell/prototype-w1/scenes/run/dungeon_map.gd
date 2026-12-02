@@ -266,10 +266,7 @@ func _open_quick_shop() -> void:
 	var picks: Array[String] = CombatEngine.roll_reward_cards(_cards_cfg, GameState.run.current_layer, false)
 	if not picks.is_empty():
 		_shop_offer_card = picks[0]
-		var card_def: Dictionary = (_cards_cfg.get("cards", {}) as Dictionary).get(_shop_offer_card, {})
-		var rarity: String = str(card_def.get("rarity", "white"))
-		var prices: Dictionary = _cards_cfg.get("shop_prices", {})
-		_shop_offer_price = int(prices.get(rarity, 30))
+		_shop_offer_price = DungeonLoot.get_shop_card_price(_shop_offer_card, _cards_cfg)
 	else:
 		_shop_offer_card = ""
 		_shop_offer_price = 0
@@ -279,56 +276,46 @@ func _refresh_shop_buttons() -> void:
 	var run: RunState = GameState.run
 	var prices: Dictionary = _cards_cfg.get("shop_prices", {})
 	var st_amt: int = int(prices.get("stamina_pack_amount", 20))
-	var st_price: int = int(prices.get("stamina_pack_price", 40))
+	var st_check: Dictionary = DungeonLoot.can_buy_shop_item(run, "stamina", _cards_cfg)
+	_buy_stamina_btn.text = "体力+%d (%d金)" % [st_amt, int(st_check["price"])]
+	_buy_stamina_btn.disabled = not bool(st_check["ok"])
+
 	var hp_amt: int = int(prices.get("hp_pack_amount", 10))
-	var hp_price: int = int(prices.get("hp_pack_price", 30))
-
-	_buy_stamina_btn.text = "体力+%d (%d金)" % [st_amt, st_price]
-	_buy_stamina_btn.disabled = run.run_gold < st_price
-
-	_buy_hp_btn.text = "生命+%d (%d金)" % [hp_amt, hp_price]
-	_buy_hp_btn.disabled = run.run_gold < hp_price or run.hp >= run.max_hp
+	var hp_check: Dictionary = DungeonLoot.can_buy_shop_item(run, "hp", _cards_cfg)
+	_buy_hp_btn.text = "生命+%d (%d金)" % [hp_amt, int(hp_check["price"])]
+	_buy_hp_btn.disabled = not bool(hp_check["ok"])
 
 	if _shop_offer_card.is_empty():
 		_buy_card_btn.text = "卡牌已售罄"
 		_buy_card_btn.disabled = true
 	else:
 		var card_def: Dictionary = (_cards_cfg.get("cards", {}) as Dictionary).get(_shop_offer_card, {})
-		_buy_card_btn.text = "买「%s」(%d金)" % [str(card_def.get("name", _shop_offer_card)), _shop_offer_price]
-		_buy_card_btn.disabled = run.run_gold < _shop_offer_price
+		var card_check: Dictionary = DungeonLoot.can_buy_shop_item(run, "card", _cards_cfg, _shop_offer_card)
+		_buy_card_btn.text = "买「%s」(%d金)" % [str(card_def.get("name", _shop_offer_card)), int(card_check["price"])]
+		_buy_card_btn.disabled = not bool(card_check["ok"])
 
 
 func _on_buy_stamina_pressed() -> void:
-	var prices: Dictionary = _cards_cfg.get("shop_prices", {})
-	var st_amt: int = int(prices.get("stamina_pack_amount", 20))
-	var st_price: int = int(prices.get("stamina_pack_price", 40))
-	if GameState.run.run_gold < st_price:
+	var res: Dictionary = DungeonLoot.buy_shop_stamina(GameState.run, _cards_cfg)
+	if not bool(res["ok"]):
 		return
-	GameState.run.run_gold -= st_price
-	GameState.run.stamina += st_amt
-	_last_event_text = "商店补给：购买体力 +%d（花 %d 金币）。" % [st_amt, st_price]
+	_last_event_text = str(res["message"])
 	GameState.notify_changed()
 
 
 func _on_buy_hp_pressed() -> void:
-	var prices: Dictionary = _cards_cfg.get("shop_prices", {})
-	var hp_amt: int = int(prices.get("hp_pack_amount", 10))
-	var hp_price: int = int(prices.get("hp_pack_price", 30))
-	if GameState.run.run_gold < hp_price:
+	var res: Dictionary = DungeonLoot.buy_shop_hp(GameState.run, _cards_cfg)
+	if not bool(res["ok"]):
 		return
-	GameState.run.run_gold -= hp_price
-	GameState.run.hp = mini(GameState.run.max_hp, GameState.run.hp + hp_amt)
-	_last_event_text = "商店补给：回复生命 +%d（花 %d 金币）。" % [hp_amt, hp_price]
+	_last_event_text = str(res["message"])
 	GameState.notify_changed()
 
 
 func _on_buy_card_pressed() -> void:
-	if _shop_offer_card.is_empty() or GameState.run.run_gold < _shop_offer_price:
+	var res: Dictionary = DungeonLoot.buy_shop_card(GameState.run, _shop_offer_card, _cards_cfg)
+	if not bool(res["ok"]):
 		return
-	var card_def: Dictionary = (_cards_cfg.get("cards", {}) as Dictionary).get(_shop_offer_card, {})
-	GameState.run.run_gold -= _shop_offer_price
-	GameState.run.deck.append(_shop_offer_card)
-	_last_event_text = "商店购入卡牌「%s」加入卡组（花 %d 金币）。" % [str(card_def.get("name", _shop_offer_card)), _shop_offer_price]
+	_last_event_text = str(res["message"])
 	_shop_offer_card = ""
 	GameState.notify_changed()
 
