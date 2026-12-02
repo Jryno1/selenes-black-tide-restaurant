@@ -5,12 +5,11 @@
     "days_per_week": 7,
     "weeks_per_year": 52
   },
-  "gold": null,
+  "gold": 3000,
   "reputation": 30,
   "action_point": {
     "weekly_total": 14,
-    "dungeon_run_cost": 1,
-    "daily_demo_cost": null
+    "dungeon_run_cost": 1
   },
   "restaurant": {
     "floor": 1,
@@ -39,11 +38,6 @@
       "veg_a": 150,
       "veg_b": 100,
       "veg_c": 50
-    },
-    "harvest_cycle_weeks": {
-      "veg_a": 1.0,
-      "veg_b": 1.5,
-      "veg_c": 2.0
     }
   },
   "cellar": {
