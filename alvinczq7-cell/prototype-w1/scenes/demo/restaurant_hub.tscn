@@ -28,7 +28,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="TopStatusBar" parent="Layout" instance=ExtResource("2_top_bar")]
 layout_mode = 2
@@ -36,64 +36,150 @@ layout_mode = 2
 [node name="BodyMargin" type="MarginContainer" parent="Layout"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
 
 [node name="BodyVBox" type="VBoxContainer" parent="Layout/BodyMargin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="HeaderLabel" type="Label" parent="Layout/BodyMargin/BodyVBox"]
+[node name="TopInfoRow" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BannerPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox/TopInfoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DayBannerLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/TopInfoRow/BannerPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+text = "第 1 周 · 第 1/7 天"
+autowrap_mode = 3
+
+[node name="HarvestButton" type="Button" parent="Layout/BodyMargin/BodyVBox/TopInfoRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 38)
+layout_mode = 2
+theme_type_variation = &"ConfirmButton"
+text = "收获菜园（+300 菜）"
+
+[node name="PlanView" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="PlanHeader" type="Label" parent="Layout/BodyMargin/BodyVBox/PlanView"]
 layout_mode = 2
 theme_type_variation = &"SubHeaderLabel"
-text = "日常经营 · 餐厅主画面（骨架页）"
+text = "今日计划单（填写各菜品制作份数）"
 
-[node name="MainPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox"]
+[node name="RecipeList" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/PlanView"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="SummaryPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox/PlanView"]
+layout_mode = 2
+
+[node name="SummaryVBox" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/PlanView/SummaryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CapacityLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/PlanView/SummaryPanel/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "计划制作：0 份 ｜ 耗时 0 / 960 min"
+
+[node name="ValidationLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/PlanView/SummaryPanel/SummaryVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SuccessLabel"
+text = "校验中..."
+autowrap_mode = 3
+
+[node name="PlanActionRow" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox/PlanView"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AutoFillButton" type="Button" parent="Layout/BodyMargin/BodyVBox/PlanView/PlanActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 38)
+layout_mode = 2
+text = "按预期需求自动配菜"
+
+[node name="ClearPlanButton" type="Button" parent="Layout/BodyMargin/BodyVBox/PlanView/PlanActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 38)
+layout_mode = 2
+text = "清零"
+
+[node name="OpenShopButton" type="Button" parent="Layout/BodyMargin/BodyVBox/PlanView/PlanActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "确认开张并结算今日"
+
+[node name="ReportPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"DarkPanel"
 
-[node name="InfoLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/MainPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "正在读取经营状态..."
-autowrap_mode = 3
-
-[node name="ActionRow" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox"]
+[node name="ReportVBox" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/ReportPanel"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="GoDungeonButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+[node name="ReportTitleLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/ReportPanel/ReportVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 38)
 layout_mode = 2
-text = "前往肉鸽地图"
+theme_type_variation = &"HeaderLabel"
+text = "营业日结"
 
-[node name="WeekSummaryButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+[node name="ReportBodyLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/ReportPanel/ReportVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 38)
 layout_mode = 2
-theme_type_variation = &"PrimaryButton"
-text = "前往周结算（骨架）"
+size_flags_vertical = 3
+text = "结算内容..."
+autowrap_mode = 3
 
-[node name="SaveButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+[node name="NextDayButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ReportPanel/ReportVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 38)
+custom_minimum_size = Vector2(240, 40)
 layout_mode = 2
+size_flags_horizontal = 4
 theme_type_variation = &"ConfirmButton"
+text = "进入下一天"
+
+[node name="FooterRow" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SaveButton" type="Button" parent="Layout/BodyMargin/BodyVBox/FooterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 34)
+layout_mode = 2
 text = "保存进度"
 
-[node name="TitleButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+[node name="TitleButton" type="Button" parent="Layout/BodyMargin/BodyVBox/FooterRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 38)
+custom_minimum_size = Vector2(110, 34)
 layout_mode = 2
 theme_type_variation = &"DangerButton"
 text = "返回开局"
 
-[node name="FeedbackLabel" type="Label" parent="Layout/BodyMargin/BodyVBox"]
+[node name="FeedbackLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/FooterRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"MutedLabel"
-text = "提示：点击「保存进度」后可关闭工程重新按 F5 测试读档"
+text = "提示：第 1 天请先收获魔法菜园，再填写今日计划单"
+autowrap_mode = 3

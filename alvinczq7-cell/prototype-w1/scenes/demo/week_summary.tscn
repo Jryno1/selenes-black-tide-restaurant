@@ -28,7 +28,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="TopStatusBar" parent="Layout" instance=ExtResource("2_top_bar")]
 layout_mode = 2
@@ -36,41 +36,61 @@ layout_mode = 2
 [node name="BodyMargin" type="MarginContainer" parent="Layout"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
 
 [node name="BodyVBox" type="VBoxContainer" parent="Layout/BodyMargin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="HeaderLabel" type="Label" parent="Layout/BodyMargin/BodyVBox"]
 layout_mode = 2
 theme_type_variation = &"SubHeaderLabel"
-text = "周结算（骨架页）"
+text = "W1 周结算 · 经营总览"
 
-[node name="MainPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox"]
+[node name="SummaryPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox"]
 layout_mode = 2
-size_flags_vertical = 3
 theme_type_variation = &"DarkPanel"
 
-[node name="SummaryLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/MainPanel"]
+[node name="SummaryLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/SummaryPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "正在读取周结算数据..."
+autowrap_mode = 3
+
+[node name="LogPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LogScroll" type="ScrollContainer" parent="Layout/BodyMargin/BodyVBox/LogPanel"]
+layout_mode = 2
+
+[node name="LogLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/LogPanel/LogScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"StatusLabel"
+text = "每日明细..."
 autowrap_mode = 3
 
 [node name="ActionRow" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="BackDemoButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+[node name="RestartButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 38)
+custom_minimum_size = Vector2(200, 38)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
-text = "返回经营主界面"
+text = "重新开始 W1 试玩"
+
+[node name="SaveButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 38)
+layout_mode = 2
+text = "保存进度"
 
 [node name="TitleButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
 unique_name_in_owner = true
@@ -83,4 +103,4 @@ text = "返回开局"
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-text = "按 F11 可切换全屏（1080p 2× 整数缩放）与窗口模式"
+text = "W1 一周试玩流程已结束（按 F11 可切换全屏/窗口）"
