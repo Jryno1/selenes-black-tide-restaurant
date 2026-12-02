@@ -276,6 +276,59 @@ static func settle_day(
 	return report
 
 
+static func build_auto_daily_plan(demo: DemoState, demo_cfg: Dictionary) -> Dictionary:
+	var est: Dictionary = estimate_daily_demand(demo, demo_cfg)
+	var target: int = int(est["expected_demand"])
+	var remaining_need: int = target
+	var capacity_minutes: int = calc_daily_capacity_minutes(demo, demo_cfg)
+	var remaining_minutes: int = capacity_minutes
+	var available: Dictionary = demo.ingredient.duplicate(true)
+	var recipes: Dictionary = demo_cfg.get("recipes", {})
+
+	var plan: Dictionary = {}
+	var planned_total: int = 0
+	for dish_id in demo.menu:
+		plan[dish_id] = 0
+		if remaining_need <= 0 or not recipes.has(dish_id):
+			continue
+		var recipe: Dictionary = recipes[dish_id]
+		var cook_min: int = int(recipe.get("cook_minutes", 0))
+		var max_count: int = remaining_need
+		if cook_min > 0:
+			max_count = mini(max_count, remaining_minutes / cook_min)
+
+		var ing_map: Dictionary = recipe.get("ingredients", {})
+		for raw_key in ing_map.keys():
+			var ing_key: String = str(raw_key)
+			var per_dish: int = int(ing_map[raw_key])
+			if per_dish <= 0:
+				continue
+			var have: int = int(available.get(ing_key, 0))
+			max_count = mini(max_count, have / per_dish)
+
+		max_count = maxi(0, max_count)
+		if max_count <= 0:
+			continue
+
+		plan[dish_id] = max_count
+		planned_total += max_count
+		remaining_need -= max_count
+		remaining_minutes -= max_count * cook_min
+		for raw_key in ing_map.keys():
+			var ing_key: String = str(raw_key)
+			var per_dish: int = int(ing_map[raw_key])
+			if per_dish <= 0:
+				continue
+			available[ing_key] = maxi(0, int(available.get(ing_key, 0)) - max_count * per_dish)
+
+	return {
+		"plan": plan,
+		"target_demand": target,
+		"planned_total": planned_total,
+		"used_minutes": capacity_minutes - remaining_minutes,
+	}
+
+
 static func settle_week(demo: DemoState) -> Dictionary:
 	var wage: int = demo.get_total_weekly_wage()
 	if not demo.week_settled:

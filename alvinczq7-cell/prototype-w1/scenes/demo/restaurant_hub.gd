@@ -269,37 +269,20 @@ func _on_harvest_pressed() -> void:
 func _on_auto_fill_pressed() -> void:
 	if _showing_report:
 		return
-	var demo: DemoState = GameState.demo
-	var est: Dictionary = DemoRules.estimate_daily_demand(demo, _demo_cfg)
-	var target: int = int(est["expected_demand"])
-	var cap_min: int = DemoRules.calc_daily_capacity_minutes(demo, _demo_cfg)
-	var recipes: Dictionary = _demo_cfg.get("recipes", {})
-	var recipe_a: Dictionary = recipes.get("dish_a", {})
-	var recipe_b: Dictionary = recipes.get("dish_b", {})
-
-	var min_a: int = int(recipe_a.get("cook_minutes", 30))
-	var max_a_by_time: int = cap_min / maxi(1, min_a)
-	var meat_left: int = int(demo.ingredient.get("meat", 0))
-	var veg_a_left: int = int(demo.ingredient.get("veg_a", 0))
-	var make_a: int = mini(target, mini(max_a_by_time, mini(meat_left, veg_a_left)))
-
-	var remain_need: int = maxi(0, target - make_a)
-	var remain_time: int = maxi(0, cap_min - make_a * min_a)
-	var remain_meat: int = maxi(0, meat_left - make_a)
-	var min_b: int = int(recipe_b.get("cook_minutes", 50))
-	var veg_b_left: int = int(demo.ingredient.get("veg_b", 0))
-	var seas_left: int = int(demo.ingredient.get("seasoning", 0))
-	var make_b: int = mini(
-		remain_need,
-		mini(remain_time / maxi(1, min_b), mini(remain_meat, mini(veg_b_left, seas_left)))
-	)
-
+	var auto_res: Dictionary = DemoRules.build_auto_daily_plan(GameState.demo, _demo_cfg)
+	var auto_plan: Dictionary = auto_res.get("plan", {})
 	_init_draft_plan()
-	if _draft_plan.has("dish_a"):
-		_draft_plan["dish_a"] = make_a
-	if _draft_plan.has("dish_b"):
-		_draft_plan["dish_b"] = make_b
-	_feedback_label.text = "已按预期需求（%d 份）自动配菜：菜 A %d 份，菜 B %d 份" % [target, make_a, make_b]
+	var parts: PackedStringArray = PackedStringArray()
+	var recipes: Dictionary = _demo_cfg.get("recipes", {})
+	for dish_id in GameState.demo.menu:
+		var count: int = int(auto_plan.get(dish_id, 0))
+		_draft_plan[dish_id] = count
+		var short_name: String = str((recipes.get(dish_id, {}) as Dictionary).get("short_name", dish_id))
+		parts.append("%s %d 份" % [short_name, count])
+	_feedback_label.text = "已按预期需求（%d 份）自动配菜：%s" % [
+		int(auto_res.get("target_demand", 0)),
+		"，".join(parts),
+	]
 	_refresh_all()
 
 

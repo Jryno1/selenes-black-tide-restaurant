@@ -15,6 +15,7 @@ func run_all() -> Dictionary:
 	_test_w1_and_w2_capacity()
 	_test_w1_demand_and_garden_harvest()
 	_test_plan_validation()
+	_test_auto_daily_plan()
 	_test_reputation_verification_table()
 	_test_w1_full_week_ledger()
 
@@ -122,6 +123,55 @@ func _test_plan_validation() -> void:
 	var short_ing: Dictionary = DemoRules.validate_daily_plan(demo, {"dish_b": 11}, demo_cfg)
 	_assert_true(not bool(short_ing["valid"]), "调料不足时计划单应被拦下")
 	_assert_eq(int((short_ing["shortages"] as Dictionary).get("seasoning", 0)), 1, "应精准报出缺 1 份调料")
+
+
+func _test_auto_daily_plan() -> void:
+	var demo_cfg: Dictionary = DataLoaderScript.read_json_file("res://data/demo_config.json")
+
+	# 1. W1 第 7 天常见场景：肉 22、蔬菜 A 仅剩 18、蔬菜 B 100、调料 20 -> 自动配 18 菜 A + 4 菜 B = 22 份
+	var demo1: DemoState = _make_w1_demo()
+	demo1.ingredient["meat"] = 22
+	demo1.ingredient["veg_a"] = 18
+	demo1.ingredient["veg_b"] = 100
+	demo1.ingredient["seasoning"] = 20
+	var res1: Dictionary = DemoRules.build_auto_daily_plan(demo1, demo_cfg)
+	var plan1: Dictionary = res1["plan"]
+	_assert_eq(int(res1["target_demand"]), 22, "W1 自动配菜目标需求应为 22")
+	_assert_eq(int(plan1["dish_a"]), 18, "蔬菜 A 仅 18 时应配 18 份菜 A")
+	_assert_eq(int(plan1["dish_b"]), 4, "余下 4 份应自动由菜 B 补齐")
+	_assert_eq(int(res1["used_minutes"]), 18 * 30 + 4 * 50, "总耗时应为 740 min")
+	var valid1: Dictionary = DemoRules.validate_daily_plan(demo1, plan1, demo_cfg)
+	_assert_true(bool(valid1["valid"]), "自动生成的计划单必须通过校验")
+
+	# 2. 多单位用量配方校验：绝不能假设每样食材只消耗 1 份
+	var custom_cfg: Dictionary = demo_cfg.duplicate(true)
+	custom_cfg["recipes"] = {
+		"dish_a": {
+			"id": "dish_a",
+			"cook_minutes": 30,
+			"price": 100,
+			"ingredients": {"meat": 2, "veg_a": 3},
+		},
+		"dish_b": {
+			"id": "dish_b",
+			"cook_minutes": 50,
+			"price": 300,
+			"ingredients": {"meat": 2, "veg_b": 2},
+		},
+	}
+	var demo2: DemoState = _make_w1_demo()
+	demo2.ingredient["meat"] = 10
+	demo2.ingredient["veg_a"] = 11
+	demo2.ingredient["veg_b"] = 10
+	# dish_a 受 veg_a 限制：11 / 3 = 3 份，耗肉 6（剩肉 4）、耗 veg_a 9（剩 2）
+	# dish_b 受剩余肉限制：4 / 2 = 2 份（veg_b 10 / 2 = 5 够用）
+	var res2: Dictionary = DemoRules.build_auto_daily_plan(demo2, custom_cfg)
+	var plan2: Dictionary = res2["plan"]
+	_assert_eq(int(plan2["dish_a"]), 3, "多单位配方 dish_a(肉2+菜A3) 在 10肉/11菜A 下应配 3 份")
+	_assert_eq(int(plan2["dish_b"]), 2, "扣除 6 肉后剩 4 肉，dish_b(肉2+菜B2) 应配 2 份")
+	_assert_eq(int(res2["planned_total"]), 5, "多单位配方总配菜应为 5 份")
+	var valid2: Dictionary = DemoRules.validate_daily_plan(demo2, plan2, custom_cfg)
+	_assert_true(bool(valid2["valid"]), "多单位配方自动配菜必须通过校验")
 
 
 func _test_reputation_verification_table() -> void:
