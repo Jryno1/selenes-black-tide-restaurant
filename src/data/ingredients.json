@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "cellar_pools": {
+    "meat_pool": {
+      "id": "meat_pool",
+      "name": "地窖肉池",
+      "initial_capacity": 500
+    },
+    "veg_pool": {
+      "id": "veg_pool",
+      "name": "地窖菜池",
+      "initial_capacity": 500
+    }
+  },
+  "ingredients": {
+    "meat": {
+      "id": "meat",
+      "name": "肉（怪物肉）",
+      "source": "dungeon_run",
+      "cellar_pool": "meat_pool",
+      "harvest_cycle_weeks": null
+    },
+    "seasoning": {
+      "id": "seasoning",
+      "name": "调料",
+      "source": "dungeon_run",
+      "cellar_pool": null,
+      "harvest_cycle_weeks": null
+    },
+    "special_item": {
+      "id": "special_item",
+      "name": "特殊道具",
+      "source": "dungeon_run",
+      "cellar_pool": null,
+      "harvest_cycle_weeks": null
+    },
+    "veg_a": {
+      "id": "veg_a",
+      "name": "蔬菜 A",
+      "source": "garden",
+      "cellar_pool": "veg_pool",
+      "harvest_cycle_weeks": 1.0
+    },
+    "veg_b": {
+      "id": "veg_b",
+      "name": "蔬菜 B",
+      "source": "garden",
+      "cellar_pool": "veg_pool",
+      "harvest_cycle_weeks": 1.5
+    },
+    "veg_c": {
+      "id": "veg_c",
+      "name": "蔬菜 C",
+      "source": "garden",
+      "cellar_pool": "veg_pool",
+      "harvest_cycle_weeks": 2.0
+    }
+  }
+}

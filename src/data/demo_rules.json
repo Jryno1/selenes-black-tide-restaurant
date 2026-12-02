@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "kitchen": {
+    "minutes_per_hour": 60,
+    "staff_stacking_mode": "additive",
+    "max_chefs_per_stove_slot": 1,
+    "daily_action_point_cost": null
+  },
+  "guest_demand": {
+    "guest_formula_divisor": 100,
+    "dishes_per_guest_min": 2,
+    "dishes_per_guest_max": 3,
+    "dishes_per_guest_expected": 2.5,
+    "demand_rounding": "floor",
+    "shifts": [
+      "day_shift",
+      "midnight_shift"
+    ]
+  },
+  "reputation": {
+    "k": 1.5,
+    "k_options": {
+      "latest_1_5": 1.5,
+      "plan_doc_1_0": 1.0
+    },
+    "s0": 0.9,
+    "satisfaction_cap": 1.0,
+    "min": 0.0,
+    "max": 100.0,
+    "leftover_rule": "waste"
+  },
+  "special_order": {
+    "start_week": 2,
+    "daily_count_distribution": [
+      {
+        "count": 1,
+        "probability": 0.5
+      },
+      {
+        "count": 2,
+        "probability": 0.5
+      }
+    ],
+    "daily_max_count": 2,
+    "example_recipe_id": "dish_b",
+    "example_dish_count": 5,
+    "reward_gold": 1000,
+    "reward_reputation": 0.15,
+    "match_mode": "total_served_not_per_dish"
+  },
+  "guest_death": {
+    "active_shifts": [
+      "midnight_shift"
+    ],
+    "requires_monster_meat_sold": true,
+    "trigger_chance": 0.05,
+    "reputation_penalty": -0.3
+  }
+}

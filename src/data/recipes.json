@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "recipes": {
+    "dish_a": {
+      "id": "dish_a",
+      "name": "成品菜 A",
+      "placeholder_name": "烤肉",
+      "tier": "low",
+      "cook_minutes": 30,
+      "price": 100,
+      "ingredients": {
+        "meat": 1,
+        "veg_a": 1
+      },
+      "contains_monster_meat": true
+    },
+    "dish_b": {
+      "id": "dish_b",
+      "name": "成品菜 B",
+      "placeholder_name": null,
+      "tier": "mid",
+      "cook_minutes": 50,
+      "price": 300,
+      "ingredients": {
+        "meat": 1,
+        "veg_b": 1,
+        "seasoning": 1
+      },
+      "contains_monster_meat": true
+    }
+  }
+}
