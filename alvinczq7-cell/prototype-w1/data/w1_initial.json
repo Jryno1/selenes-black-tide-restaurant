@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "comment": "W1 开局演示参数，照抄 docs/10-design/W1数值清单.md、系统-经营供给.md 与 Shadorange/character/角色1/game.py",
+  "rules": {
+    "initial_stamina_mode": "latest_130",
+    "initial_stamina_options": {
+      "latest_130": 130,
+      "legacy_100": 100
+    },
+    "w1_meat_floor_enabled": true,
+    "w1_meat_floor": 154,
+    "days_per_week": 7,
+    "weeks_per_year": 52
+  },
+  "demo": {
+    "initial_week": 1,
+    "initial_day": 0,
+    "initial_gold": 3000,
+    "initial_reputation": 30.0,
+    "initial_action_point": 14,
+    "run_action_point_cost": 1,
+    "initial_floor": 1,
+    "table_count": 10,
+    "seats_per_table": 3,
+    "initial_seat_count": 30,
+    "initial_stove_slot": 1,
+    "initial_kitchen_level": 1,
+    "initial_staff": [
+      {
+        "id": "head_chef",
+        "name": "厨师长",
+        "role": "chef",
+        "staff_multiplier": 2.0,
+        "business_hours": 8,
+        "weekly_wage": 2000
+      }
+    ],
+    "cellar": {
+      "meat_capacity": 500,
+      "veg_capacity": 500,
+      "initial_meat": 0,
+      "initial_seasoning": 0,
+      "initial_special_item": 0,
+      "initial_veg_a": 0,
+      "initial_veg_b": 0,
+      "initial_veg_c": 0
+    },
+    "garden": {
+      "plot_count": 300,
+      "ready_to_harvest": true,
+      "initial_crop": {
+        "veg_a": 150,
+        "veg_b": 100,
+        "veg_c": 50
+      }
+    },
+    "unlocked_recipes": [
+      "dish_a",
+      "dish_b"
+    ]
+  },
+  "run": {
+    "character_id": "char_1",
+    "initial_hp": 50,
+    "initial_run_gold": 50,
+    "draw_per_turn": 6,
+    "max_hand": 10,
+    "block_layers": 7
+  }
+}

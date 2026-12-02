@@ -11,7 +11,15 @@ config_version=5
 [application]
 
 config/name="prototype-w1"
+run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+
+DataLoader="*res://flow/data_loader.gd"
+GameState="*res://flow/game_state.gd"
+SaveManager="*res://flow/save_manager.gd"
+SceneRouter="*res://flow/scene_router.gd"
 
 [display]
 
@@ -21,6 +29,10 @@ window/size/window_width_override=1920
 window/size/window_height_override=1080
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
+
+[gui]
+
+theme/custom="res://ui/theme/default_theme.tres"
 
 [rendering]
 

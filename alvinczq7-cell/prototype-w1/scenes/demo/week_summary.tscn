@@ -1,0 +1,86 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/demo/week_summary.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/components/top_status_bar.tscn" id="2_top_bar"]
+
+[node name="WeekSummaryScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenBackground"
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="TopStatusBar" parent="Layout" instance=ExtResource("2_top_bar")]
+layout_mode = 2
+
+[node name="BodyMargin" type="MarginContainer" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="BodyVBox" type="VBoxContainer" parent="Layout/BodyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderLabel" type="Label" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+theme_type_variation = &"SubHeaderLabel"
+text = "周结算（骨架页）"
+
+[node name="MainPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"DarkPanel"
+
+[node name="SummaryLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/MainPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "正在读取周结算数据..."
+autowrap_mode = 3
+
+[node name="ActionRow" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackDemoButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 38)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "返回经营主界面"
+
+[node name="TitleButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 38)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "返回开局"
+
+[node name="FeedbackLabel" type="Label" parent="Layout/BodyMargin/BodyVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "按 F11 可切换全屏（1080p 2× 整数缩放）与窗口模式"

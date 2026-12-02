@@ -1,0 +1,166 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/run/dungeon_battle.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/components/top_status_bar.tscn" id="2_top_bar"]
+
+[node name="DungeonBattleScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenBackground"
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="TopStatusBar" parent="Layout" instance=ExtResource("2_top_bar")]
+layout_mode = 2
+
+[node name="BodyMargin" type="MarginContainer" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="BodyVBox" type="VBoxContainer" parent="Layout/BodyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderLabel" type="Label" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+theme_type_variation = &"SubHeaderLabel"
+text = "肉鸽战斗 · 灰盒语义色与布局骨架"
+
+[node name="BarsPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+theme_type_variation = &"DarkPanel"
+
+[node name="BarsVBox" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/BarsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HpValueLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/BarsPanel/BarsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "生命 HP：50 / 50"
+
+[node name="HpBar" type="ProgressBar" parent="Layout/BodyMargin/BodyVBox/BarsPanel/BarsVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_type_variation = &"HpBar"
+max_value = 50.0
+value = 50.0
+show_percentage = false
+
+[node name="StaminaValueLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/BarsPanel/BarsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "体力 stamina：130 / 130"
+
+[node name="StaminaBar" type="ProgressBar" parent="Layout/BodyMargin/BodyVBox/BarsPanel/BarsVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_type_variation = &"StaminaBar"
+max_value = 130.0
+value = 130.0
+show_percentage = false
+
+[node name="RarityPanel" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RarityVBox" type="VBoxContainer" parent="Layout/BodyMargin/BodyVBox/RarityPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NoteLabel" type="Label" parent="Layout/BodyMargin/BodyVBox/RarityPanel/RarityVBox"]
+layout_mode = 2
+text = "ADR 0004 锁死品质色验证（平涂高对比，第 2 步接入角色 1 四堆牌与意图系统）："
+
+[node name="RarityRow" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox/RarityPanel/RarityVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Common" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox/RarityPanel/RarityVBox/RarityRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"RarityCommonPanel"
+
+[node name="Label" type="Label" parent="Layout/BodyMargin/BodyVBox/RarityPanel/RarityVBox/RarityRow/Common"]
+layout_mode = 2
+text = "普通 #c7cfdd"
+horizontal_alignment = 1
+
+[node name="Blue" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox/RarityPanel/RarityVBox/RarityRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"RarityBluePanel"
+
+[node name="Label" type="Label" parent="Layout/BodyMargin/BodyVBox/RarityPanel/RarityVBox/RarityRow/Blue"]
+layout_mode = 2
+text = "稀有蓝 #657392"
+horizontal_alignment = 1
+
+[node name="Purple" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox/RarityPanel/RarityVBox/RarityRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"RarityPurplePanel"
+
+[node name="Label" type="Label" parent="Layout/BodyMargin/BodyVBox/RarityPanel/RarityVBox/RarityRow/Purple"]
+layout_mode = 2
+text = "史诗紫 #93388f"
+horizontal_alignment = 1
+
+[node name="Orange" type="PanelContainer" parent="Layout/BodyMargin/BodyVBox/RarityPanel/RarityVBox/RarityRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"RarityOrangePanel"
+
+[node name="Label" type="Label" parent="Layout/BodyMargin/BodyVBox/RarityPanel/RarityVBox/RarityRow/Orange"]
+layout_mode = 2
+text = "传说橙 #ffa214"
+horizontal_alignment = 1
+
+[node name="ActionRow" type="HBoxContainer" parent="Layout/BodyMargin/BodyVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackMapButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 38)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "返回地牢地图"
+
+[node name="SaveButton" type="Button" parent="Layout/BodyMargin/BodyVBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 38)
+layout_mode = 2
+text = "保存进度"
+
+[node name="FeedbackLabel" type="Label" parent="Layout/BodyMargin/BodyVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "战斗骨架仅用于验证主题语义色与场景路由"

@@ -1,0 +1,51 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/components/top_status_bar.gd" id="1_script"]
+
+[node name="TopStatusBar" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 36)
+size_flags_horizontal = 3
+theme_type_variation = &"TopBarPanel"
+script = ExtResource("1_script")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TimeLabel" type="Label" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+text = "W1 · 周初"
+
+[node name="GoldLabel" type="Label" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+text = "资金: 3000￥"
+
+[node name="ReputationLabel" type="Label" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+text = "风评: 30.00"
+
+[node name="ActionPointLabel" type="Label" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+text = "行动力: 14"
+
+[node name="StaminaLabel" type="Label" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StatusLabel"
+text = "体力: 130/130"
+
+[node name="CellarLabel" type="Label" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"StatusLabel"
+text = "地窖 肉:0/500 菜:0/500 调料:0"
+horizontal_alignment = 2
