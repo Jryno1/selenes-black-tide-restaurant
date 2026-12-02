@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "slime_rules": {
+    "small_merge_hp_threshold": 6,
+    "medium_enemy_id": "slime_medium",
+    "medium_absorb_hp_bonus": 15,
+    "split_enemy_id": "slime_small",
+    "split_count": 2,
+    "split_hp": 10
+  },
+  "node_encounter_pools": {
+    "weak": [
+      "enemy_1",
+      "enemy_2",
+      "enemy_3"
+    ],
+    "trio": [
+      "trio_wave"
+    ],
+    "strong": [
+      "enemy_5",
+      "enemy_6",
+      "enemy_7"
+    ],
+    "elite": [
+      "elite_1",
+      "elite_2"
+    ],
+    "boss": [
+      "boss_treant"
+    ]
+  },
+  "waves": {
+    "trio_wave": [
+      "trio_a",
+      "trio_b",
+      "trio_c"
+    ],
+    "elite_2": [
+      "slime_small",
+      "slime_small",
+      "slime_small",
+      "slime_small"
+    ]
+  },
+  "enemies": {
+    "enemy_1": {
+      "id": "enemy_1",
+      "name": "敌怪1",
+      "node_type": "weak",
+      "hp": 50,
+      "kind": null,
+      "intents": [
+        ["atk", 16, 1],
+        ["strength", 5],
+        ["atk", 21, 1]
+      ]
+    },
+    "enemy_2": {
+      "id": "enemy_2",
+      "name": "敌怪2",
+      "node_type": "weak",
+      "hp": 55,
+      "kind": null,
+      "intents": [
+        ["multi", [["debuff", "weak"], ["strength", 10]]],
+        ["atk", 23, 1]
+      ]
+    },
+    "enemy_3": {
+      "id": "enemy_3",
+      "name": "敌怪3",
+      "node_type": "weak",
+      "hp": 45,
+      "kind": null,
+      "intents": [
+        ["multi", [["atk", 13, 1], ["block", 5]]],
+        ["strength", 5],
+        ["multi", [["atk", 18, 1], ["block", 5]]]
+      ]
+    },
+    "trio_a": {
+      "id": "trio_a",
+      "name": "三小只·20",
+      "node_type": "trio",
+      "hp": 20,
+      "kind": null,
+      "intents": [
+        ["atk", 11, 1],
+        ["debuff", "slow"]
+      ]
+    },
+    "trio_b": {
+      "id": "trio_b",
+      "name": "三小只·35",
+      "node_type": "trio",
+      "hp": 35,
+      "kind": null,
+      "intents": [
+        ["strength", 5],
+        ["atk", 20, 1]
+      ]
+    },
+    "trio_c": {
+      "id": "trio_c",
+      "name": "三小只·15",
+      "node_type": "trio",
+      "hp": 15,
+      "kind": null,
+      "intents": [
+        ["debuff", "slow"],
+        ["atk", 12, 1]
+      ]
+    },
+    "enemy_5": {
+      "id": "enemy_5",
+      "name": "敌怪5",
+      "node_type": "strong",
+      "hp": 63,
+      "kind": null,
+      "intents": [
+        ["atk", 23, 1],
+        ["multi", [["block", 6], ["strength", 5]]],
+        ["atk", 15, 2]
+      ]
+    },
+    "enemy_6": {
+      "id": "enemy_6",
+      "name": "敌怪6",
+      "node_type": "strong",
+      "hp": 60,
+      "kind": null,
+      "intents": [
+        ["multi", [["block", 7], ["debuff", "vulnerable"], ["debuff", "slow"]]],
+        ["multi", [["atk", 18, 1], ["rage", 3]]],
+        ["atk", 8, 3]
+      ]
+    },
+    "enemy_7": {
+      "id": "enemy_7",
+      "name": "敌怪7",
+      "node_type": "strong",
+      "hp": 50,
+      "kind": null,
+      "intents": [
+        ["atk", 4, 4],
+        ["multi", [["drain", 9], ["rage", 2]]],
+        ["atk", 6, 4]
+      ]
+    },
+    "elite_1": {
+      "id": "elite_1",
+      "name": "精英1",
+      "node_type": "elite",
+      "hp": 92,
+      "kind": null,
+      "intents": [
+        ["atk", 21, 1],
+        ["strength", 5],
+        ["atk", 26, 1]
+      ]
+    },
+    "slime_small": {
+      "id": "slime_small",
+      "name": "史莱姆·小只",
+      "node_type": "elite",
+      "hp": 20,
+      "kind": "slime_small",
+      "intents": [
+        ["atk", 4, 1],
+        ["multi", [["debuff", "weak"], ["strength", 2]]],
+        ["atk", 6, 1]
+      ]
+    },
+    "slime_medium": {
+      "id": "slime_medium",
+      "name": "史莱姆·中只",
+      "node_type": "elite",
+      "hp": 30,
+      "kind": "slime_medium",
+      "intents": [
+        ["atk", 8, 1],
+        ["multi", [["debuff", "weak"], ["strength", 4]]],
+        ["atk", 12, 1]
+      ]
+    },
+    "boss_treant": {
+      "id": "boss_treant",
+      "name": "大树精",
+      "node_type": "boss",
+      "hp": 280,
+      "kind": "boss",
+      "intents": [
+        ["entangle", 6],
+        ["atk", 21, 1],
+        ["strength", 5],
+        ["atk", 26, 1]
+      ]
+    }
+  }
+}

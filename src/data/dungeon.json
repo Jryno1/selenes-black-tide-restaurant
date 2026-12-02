@@ -1,0 +1,313 @@
+{
+  "schema_version": 1,
+  "map_cycle": {
+    "layers_per_cycle": 7,
+    "endless": true,
+    "min_nodes_per_layer": 2,
+    "max_nodes_per_layer": 3,
+    "adjacent_column_only": true,
+    "guarantee_bypass_special_nodes": true,
+    "elite_per_cycle": 1,
+    "elite_layer_in_cycle_range": [2, 5],
+    "boss_per_cycle": 1,
+    "boss_layer_in_cycle": 7,
+    "boss_layer_in_cycle_options": {
+      "w1_list_layer_7": [7],
+      "game_py_layer_6_or_7": [6, 7]
+    },
+    "shop_min_layer_in_cycle": 2,
+    "max_shops_per_layer": 1,
+    "normal_node_weights": {
+      "battle": 6,
+      "event": 3,
+      "shop": 1
+    },
+    "first_cycle_weak_only_max_layer": 2,
+    "battle_weak_probability": 0.45,
+    "trio_in_branched_map": null
+  },
+  "stamina_rules": {
+    "room_entry_cost": 3,
+    "room_entry_cost_options": {
+      "latest_3": 3,
+      "legacy_game_py_0": 0
+    },
+    "retreat_allowed_on_non_combat_node": true,
+    "death_loses_loot": true
+  },
+  "w1_meat_guarantee": {
+    "applies_only_week": 1,
+    "min_meat": 154
+  },
+  "depth_multiplier": [
+    {
+      "min_layer": 1,
+      "max_layer": 7,
+      "multiplier": 1.0
+    },
+    {
+      "min_layer": 8,
+      "max_layer": 14,
+      "multiplier": 1.4
+    },
+    {
+      "min_layer": 15,
+      "max_layer": null,
+      "multiplier": 1.8
+    }
+  ],
+  "loot_ratio_reference": {
+    "meat": 0.85,
+    "seasoning": 0.12,
+    "special_item": 0.03
+  },
+  "node_loot": {
+    "weak": {
+      "meat": 15,
+      "seasoning": 4,
+      "special_item": 0,
+      "run_gold_min": 12,
+      "run_gold_max": 22
+    },
+    "trio": {
+      "meat": 20,
+      "seasoning": 6,
+      "special_item": 0,
+      "run_gold_min": 12,
+      "run_gold_max": 22
+    },
+    "strong": {
+      "meat": 25,
+      "seasoning": 9,
+      "special_item": 0,
+      "run_gold_min": 12,
+      "run_gold_max": 22
+    },
+    "elite": {
+      "meat": 35,
+      "seasoning": 13,
+      "special_item": 0,
+      "rare_drop_chance": 0.30,
+      "rare_drop_count": 1,
+      "rare_drop_item_id": null,
+      "run_gold_min": 30,
+      "run_gold_max": 40
+    },
+    "boss": {
+      "meat": 55,
+      "seasoning": 16,
+      "special_item": 1,
+      "run_gold_min": 60,
+      "run_gold_max": 60
+    },
+    "event": {
+      "loot_mode": "event_table",
+      "legacy_list_table": {
+        "meat_min": 10,
+        "meat_max": 15,
+        "seasoning_min": 0,
+        "seasoning_max": 5,
+        "empty_chance": 0.20
+      },
+      "run_gold_min": null,
+      "run_gold_max": null
+    },
+    "shop": {
+      "meat": 0,
+      "seasoning": 0,
+      "special_item": 0,
+      "run_gold_min": 0,
+      "run_gold_max": 0
+    }
+  },
+  "legacy_straight_line_reference": [
+    "weak",
+    "weak",
+    "weak",
+    "trio",
+    "strong",
+    "elite",
+    "boss"
+  ],
+  "event_rules": {
+    "uniform_draw": true,
+    "no_repeat_within_cycle": true
+  },
+  "event_relics": {
+    "arcane_knowledge": {
+      "id": "arcane_knowledge",
+      "name": "神秘知识",
+      "turn_start_strength": 4
+    }
+  },
+  "events": {
+    "forest_sprite": {
+      "id": "forest_sprite",
+      "name": "林中的精灵",
+      "owner_characters": ["char_1"],
+      "choices": [
+        {
+          "id": "wake",
+          "label": "惊醒",
+          "effects": {
+            "stamina": 12,
+            "hp": 5
+          }
+        },
+        {
+          "id": "sneak_away",
+          "label": "悄悄走开",
+          "effects": {
+            "run_gold": 30
+          }
+        }
+      ]
+    },
+    "lake": {
+      "id": "lake",
+      "name": "湖",
+      "owner_characters": ["char_1"],
+      "choices": [
+        {
+          "id": "take_boat",
+          "label": "乘船",
+          "effects": {
+            "stamina": -15,
+            "hp": -10,
+            "add_card": "vortex"
+          }
+        },
+        {
+          "id": "detour",
+          "label": "绕行",
+          "effects": {
+            "stamina": -5,
+            "run_gold": 25
+          }
+        }
+      ]
+    },
+    "bbq_stall": {
+      "id": "bbq_stall",
+      "name": "神秘烧烤摊",
+      "owner_characters": ["char_1"],
+      "choices": [
+        {
+          "id": "buy_skewer",
+          "label": "买一串",
+          "requires_run_gold": 15,
+          "effects": {
+            "run_gold": -15,
+            "hp": 15,
+            "stamina": 20
+          }
+        },
+        {
+          "id": "leave",
+          "label": "离开",
+          "effects": {}
+        }
+      ]
+    },
+    "mad_tea_party": {
+      "id": "mad_tea_party",
+      "name": "疯狂下午茶",
+      "owner_characters": ["char_1"],
+      "choices": [
+        {
+          "id": "join",
+          "label": "加入",
+          "effects": {
+            "hp": 12,
+            "stamina": -25
+          }
+        },
+        {
+          "id": "leave",
+          "label": "离开（不可离开，效果同加入）",
+          "effects": {
+            "hp": 12,
+            "stamina": -25
+          }
+        }
+      ]
+    },
+    "goddess": {
+      "id": "goddess",
+      "name": "女神",
+      "owner_characters": ["char_1"],
+      "choices": [
+        {
+          "id": "golden_axe",
+          "label": "金斧子",
+          "effects": {
+            "run_gold": 100,
+            "hp": -20
+          }
+        },
+        {
+          "id": "silver_axe",
+          "label": "银斧子",
+          "effects": {
+            "run_gold": 30
+          }
+        },
+        {
+          "id": "iron_axe_remove_card",
+          "label": "铁斧子 · 移除卡组中的一张牌",
+          "effects": {
+            "remove_card_count": 1
+          }
+        },
+        {
+          "id": "iron_axe_heal",
+          "label": "铁斧子 · 恢复 10 血",
+          "effects": {
+            "hp": 10
+          }
+        }
+      ]
+    },
+    "beast_corpse": {
+      "id": "beast_corpse",
+      "name": "猛兽尸体",
+      "owner_characters": ["char_1"],
+      "choices": [
+        {
+          "id": "harvest_meat",
+          "label": "采集",
+          "effects": {
+            "meat": 30
+          }
+        },
+        {
+          "id": "leave",
+          "label": "离开",
+          "effects": {
+            "run_gold": 20
+          }
+        }
+      ]
+    },
+    "giant_shadow": {
+      "id": "giant_shadow",
+      "name": "巨大阴影",
+      "owner_characters": ["char_1"],
+      "choices": [
+        {
+          "id": "look_up",
+          "label": "往天上看",
+          "effects": {
+            "hp": -15,
+            "add_relic": "arcane_knowledge"
+          }
+        },
+        {
+          "id": "ignore",
+          "label": "无视",
+          "effects": {}
+        }
+      ]
+    }
+  }
+}
