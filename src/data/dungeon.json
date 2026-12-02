@@ -144,7 +144,7 @@
     "forest_sprite": {
       "id": "forest_sprite",
       "name": "林中的精灵",
-      "owner_characters": ["char_1"],
+      "owner_characters": ["char_1", "char_2", "char_3"],
       "choices": [
         {
           "id": "wake",
@@ -166,7 +166,7 @@
     "lake": {
       "id": "lake",
       "name": "湖",
-      "owner_characters": ["char_1"],
+      "owner_characters": ["char_1", "char_2", "char_3"],
       "choices": [
         {
           "id": "take_boat",
@@ -190,7 +190,7 @@
     "bbq_stall": {
       "id": "bbq_stall",
       "name": "神秘烧烤摊",
-      "owner_characters": ["char_1"],
+      "owner_characters": ["char_1", "char_2", "char_3"],
       "choices": [
         {
           "id": "buy_skewer",
@@ -212,7 +212,7 @@
     "mad_tea_party": {
       "id": "mad_tea_party",
       "name": "疯狂下午茶",
-      "owner_characters": ["char_1"],
+      "owner_characters": ["char_1", "char_2", "char_3"],
       "choices": [
         {
           "id": "join",
@@ -235,7 +235,7 @@
     "goddess": {
       "id": "goddess",
       "name": "女神",
-      "owner_characters": ["char_1"],
+      "owner_characters": ["char_1", "char_2", "char_3"],
       "choices": [
         {
           "id": "golden_axe",
@@ -292,7 +292,7 @@
     "giant_shadow": {
       "id": "giant_shadow",
       "name": "巨大阴影",
-      "owner_characters": ["char_1"],
+      "owner_characters": ["char_1", "char_2", "char_3"],
       "choices": [
         {
           "id": "look_up",
