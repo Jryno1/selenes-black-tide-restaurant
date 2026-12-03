@@ -202,6 +202,62 @@ CARDS = {
     "大吉": {"kind": "能力", "owner": 3, "text": "每次掷骰获得 点数×2 格挡",
              "ops": [("power", "大吉")]},
 
+    # ================= 角色 4 · 弹药 =================
+    # —— 初始 ——
+    "发射": {"kind": "攻击", "owner": 4, "no_reward": True, "ammo_cost": 1,
+             "text": "消耗 1 弹，打 15", "ops": [("dmg", 15)]},
+    "装填": {"kind": "技能", "owner": 4, "no_reward": True,
+             "text": "获得 2 发弹药", "ops": [("ammo", 2)]},
+
+    # —— 攻击 ——
+    "半自动开火": {"kind": "攻击", "owner": 4, "ammo_cost": 1,
+                   "text": "打 10，消耗 1 弹后补 1 弹", "ops": [("dmg", 10), ("ammo", 1)]},
+    "匍匐射击": {"kind": "攻击", "owner": 4, "ammo_cost": 1,
+                 "text": "防 5，打 12（耗 1 弹）", "ops": [("block", 5), ("dmg", 12)]},
+    "散射": {"kind": "攻击", "owner": 4, "ammo_cost": 2,
+             "text": "全体 12（耗 2 弹）", "ops": [("dmg_all", 12)]},
+    "三发射击": {"kind": "攻击", "owner": 4, "ammo_cost": 3,
+                 "text": "打 13×3（耗 3 弹）", "ops": [("dmg", 13), ("dmg", 13), ("dmg", 13)]},
+    "全力射击": {"kind": "攻击", "owner": 4, "ammo_cost": "all",
+                 "text": "消耗全部弹药，每发 12 伤", "ops": [("ammo_all_shot", 12)]},
+    "交叉射击": {"kind": "攻击", "owner": 4, "ammo_cost": 1,
+                 "text": "打 12 抽 2（耗 1 弹）", "ops": [("dmg", 12), ("draw", 2)]},
+    "肘击": {"kind": "攻击", "owner": 4, "text": "打 9，虚弱 1", "ops": [("dmg", 9), ("weak_enemy", 1)]},
+    "前刺": {"kind": "攻击", "owner": 4, "text": "打 9，下一张攻击牌 2 倍伤害",
+             "ops": [("dmg", 9), ("double_next",)]},
+    "手炮": {"kind": "攻击", "owner": 4, "ammo_cost": 1,
+             "text": "打 12（每获得 1 弹 +4），耗 1 弹", "ops": [("handcannon", 12, 4)]},
+
+    # —— 技能 ——
+    "掩体": {"kind": "技能", "owner": 4, "text": "防 8，获得 1 弹",
+             "ops": [("block", 8), ("ammo", 1)]},
+    "空枪": {"kind": "技能", "owner": 4, "ammo_cost": 1, "text": "防 10（耗 1 弹）",
+             "ops": [("block", 10)]},
+    "子弹袋": {"kind": "技能", "owner": 4, "text": "获得 3 弹，下回合再 +1 弹",
+               "ops": [("ammo", 3), ("ammo_next", 1)]},
+    "瞄准": {"kind": "技能", "owner": 4, "text": "精准 +4", "ops": [("precision", 4)]},
+    "上膛": {"kind": "技能", "owner": 4, "text": "精准 +2，抽 2，获得 1 弹",
+             "ops": [("precision", 2), ("draw", 2), ("ammo", 1)]},
+    "退壳": {"kind": "技能", "owner": 4, "text": "抽 2，弃牌堆 1 张放回抽牌堆顶",
+             "ops": [("draw", 2), ("discard_to_top",)]},
+    "要害分析": {"kind": "技能", "owner": 4, "text": "这回合对敌人造成 2 倍伤害",
+                 "ops": [("dmg_double_turn",)]},
+    "前滚翻": {"kind": "技能", "owner": 4, "text": "防 12", "ops": [("block", 12)]},
+    "搜寻": {"kind": "技能", "owner": 4, "text": "消耗全部手牌，每张换 1 发弹药",
+             "ops": [("search_ammo",)]},
+    "换弹": {"kind": "技能", "owner": 4, "ammo_cost": 2, "text": "抽 5（耗 2 弹）",
+             "ops": [("draw", 5)]},
+
+    # —— 能力 ——
+    "打靶": {"kind": "能力", "owner": 4, "text": "每回合开始精准 +2",
+             "ops": [("power", "打靶")]},
+    "武器库": {"kind": "能力", "owner": 4, "text": "每回合开始获得 1 发弹药",
+               "ops": [("power", "武器库")]},
+    "流弹": {"kind": "能力", "owner": 4, "text": "每消耗 1 发弹药，对随机敌人 6 伤",
+             "ops": [("power", "流弹")]},
+    "整装待发": {"kind": "能力", "owner": 4, "text": "每回合开始塞一张随机耗弹牌进手牌",
+                 "ops": [("power", "整装待发")]},
+
     # ================= 事件特有卡 =================
     # 只从「湖」事件拿到，不进奖励池。
     "漩涡": {"kind": "攻击", "owner": 0, "no_reward": True,
@@ -220,7 +276,13 @@ CHARS = {
     3: {"name": "骰子", "hp": 45, "draw": 5,
         "deck": ["打击"] * 5 + ["防御"] * 5 + ["大乐透"],
         "ability": "回合开始时随机一张卡池卡加入手牌"},
+    4: {"name": "弹药", "hp": 45, "draw": 5,
+        "deck": ["打击"] * 4 + ["防御"] * 4 + ["发射", "装填"],
+        "ability": "每场战斗开始时获得 2 发弹药"},
 }
+
+# 角色 4 的弹药：消耗弹药的卡（整装待发从这里随机塞牌）
+AMMO_CARDS = [c for c, d in CARDS.items() if d.get("ammo_cost")]
 
 # 角色 3 的骰子：点数 1-6，奇数=1/3/5。指定机会来自 转运 与 水银之蛇。
 DICE_FACES = (1, 2, 3, 4, 5, 6)
@@ -263,6 +325,15 @@ RARITY = {
     "暴涨": "蓝", "金骰": "蓝",
     "孤注一掷": "金", "转运": "金", "欺骗": "金",
     "水银之蛇": "金", "贫疫": "金", "大吉": "金",
+    # —— 角色 4 · 弹药 ——
+    "半自动开火": "白", "匍匐射击": "白", "散射": "白", "肘击": "白",
+    "三发射击": "蓝", "交叉射击": "蓝", "前刺": "蓝",
+    "全力射击": "金", "手炮": "金",
+    "掩体": "白", "空枪": "白",
+    "子弹袋": "蓝", "瞄准": "蓝", "退壳": "蓝", "前滚翻": "蓝", "换弹": "蓝",
+    "上膛": "金", "要害分析": "金",
+    "搜寻": "白",
+    "打靶": "蓝", "武器库": "蓝", "流弹": "蓝", "整装待发": "金",
     # —— 事件特有 ——
     "漩涡": "金",
 }
@@ -292,6 +363,13 @@ COSTS = {
     "孤注一掷": 4, "上上签": 1, "败者咆哮": 2,
     "转运": 3, "命运之轮": 2, "操纵": 1, "弃子": 1, "干扰": 3, "欺骗": 3, "暴涨": 1,
     "水银之蛇": 4, "贫疫": 3, "金骰": 3, "大吉": 3,
+    # —— 角色 4 ——
+    "发射": 1, "装填": 1,
+    "半自动开火": 1, "匍匐射击": 1, "散射": 1, "三发射击": 1, "交叉射击": 1, "肘击": 1,
+    "前刺": 2, "全力射击": 3, "手炮": 3,
+    "掩体": 1, "空枪": 1, "子弹袋": 2, "瞄准": 1, "上膛": 2, "退壳": 1,
+    "要害分析": 3, "前滚翻": 2, "搜寻": 1, "换弹": 2,
+    "打靶": 2, "武器库": 2, "流弹": 2, "整装待发": 3,
     "漩涡": 1,
 }
 for _name, _c in COSTS.items():
@@ -632,6 +710,12 @@ class Player:
         self.dice_rolled = 0           # 本局掷骰次数（统计用）
         self.upsign_bonus = 0          # 上上签：每次入手 +6
         self.battle_cards = 0          # 本场战斗打出的牌数（孤注一掷用）
+        # 角色 4：弹药
+        self.ammo = 0                  # 当前弹药
+        self.ammo_next_turn = 0        # 子弹袋：下回合开始时补的弹药
+        self.precision = 0             # 精准：每点给「消耗弹药的卡」+1 伤害
+        self.ammo_gained = 0           # 本场战斗获得过的弹药总数（手炮用）
+        self.dmg_double_turn = False   # 要害分析：本回合伤害 ×2
         self.draw_pile, self.hand, self.discard, self.exhaust = [], [], [], []
 
     # —— 牌堆 ——
@@ -646,6 +730,12 @@ class Player:
         self.battle_cards = 0
         self.next_roll = None
         self.powers = {}
+        # 角色 4：每场战斗开始时 2 发弹药（个人能力）
+        self.ammo = 2 if self.char == 4 else 0
+        self.ammo_next_turn = 0
+        self.precision = 0
+        self.ammo_gained = 0
+        self.dmg_double_turn = False
 
     # —— 能力（可叠加，下个回合开始失效）——
     def has_power(self, name):
@@ -722,6 +812,29 @@ class Player:
 
         self.draw(self.draw_per_turn)
 
+        # 角色 4：回合开始的能力
+        if self.char == 4:
+            n = self.power_stacks("打靶")
+            if n:
+                self.precision += 2 * n
+                print(f"  ✦ 打靶 ×{n}：精准 +{2 * n}（现 {self.precision}）")
+            n = self.power_stacks("武器库")
+            if n:
+                self.ammo += n
+                self.ammo_gained += n
+                print(f"  ✦ 武器库 ×{n}：弹药 +{n}（现 {self.ammo}）")
+            if self.ammo_next_turn:
+                self.ammo += self.ammo_next_turn
+                self.ammo_gained += self.ammo_next_turn
+                print(f"  ✦ 子弹袋：弹药 +{self.ammo_next_turn}（现 {self.ammo}）")
+                self.ammo_next_turn = 0
+            n = self.power_stacks("整装待发")
+            for _ in range(n):
+                if len(self.hand) < MAX_HAND:
+                    got = random.choice([c for c in AMMO_CARDS if c != "全力射击"])
+                    add_to_hand(self, got)
+                    print(f"  ✦ 整装待发：{got} 入手")
+
         # 角色 3：回合开始随机一张卡池卡入手
         if self.char == 3:
             if _CTX["policy"] is None and enemies:
@@ -747,6 +860,7 @@ class Player:
                 self.gain_block(12)
                 print(f"  ✦ 弃子被丢弃：获得 {self.block - before} 点格挡")
         self.hand = [keep] if keep is not None else []
+        self.dmg_double_turn = False      # 要害分析只管本回合
 
     # —— 数值 ——
     def gain_block(self, n):
@@ -779,6 +893,8 @@ def attack_enemy(player, enemy, base, log):
         dmg //= 2
     if player.flat_penalty > 0:
         dmg = max(0, dmg - player.flat_penalty)
+    if player.dmg_double_turn:            # 要害分析：本回合伤害 ×2
+        dmg *= 2
     if enemy["bleed"] > 0:
         dmg += enemy["bleed"]
         enemy["bleed"] = 0
@@ -820,6 +936,34 @@ def goes_to_exhaust(player, name):
     return bool(card.get("exhaust")) and not player.has_power("注能")
 
 
+# ---------------------------------------------------------------- 角色 4 · 弹药
+
+def use_ammo(player, n, enemies, log):
+    """消耗 n 发弹药，触发「流弹」。弹药不够时只扣现有的。"""
+    n = min(n, player.ammo)
+    if n <= 0:
+        return 0
+    player.ammo -= n
+    log.append(f"  消耗 {n} 发弹药（剩 {player.ammo}）")
+    stacks = player.power_stacks("流弹")
+    for _ in range(n * stacks):
+        alive = [e for e in enemies if e["hp"] > 0]
+        if not alive:
+            break
+        e = random.choice(alive)
+        d = attack_enemy(player, e, 6, log)
+        log.append(f"  ✦ 流弹：{e['name']} 受到 {d} 点伤害")
+    return n
+
+
+def gain_ammo(player, n, log):
+    """获得 n 发弹药（手炮会记住总共获得过多少）"""
+    player.ammo += n
+    player.ammo_gained += n
+    log.append(f"  获得 {n} 发弹药（现 {player.ammo}）")
+    return n
+
+
 def play_card(player, name, enemies, log):
     card = CARDS[name]
     ops = list(card["ops"])
@@ -829,25 +973,33 @@ def play_card(player, name, enemies, log):
     if double:
         log.append(f"双重释放生效：{name} 打出两次")
 
+    # 角色 4：先扣弹药（「全力射击」在 op 里扣，因为它要用弹药数算伤害）
+    ammo_cost = card.get("ammo_cost")
+    if isinstance(ammo_cost, int):
+        use_ammo(player, ammo_cost * times, enemies, log)
+
+    # 精准：每点给「消耗弹药的卡」+1 伤害
+    prec = player.precision if ammo_cost else 0
+
     for _ in range(times):
         for op in ops:
             k = op[0]
             if k == "dmg":
                 target = next((e for e in enemies if e["hp"] > 0), None)
                 if target:
-                    d = attack_enemy(player, target, op[1], log)
+                    d = attack_enemy(player, target, op[1] + prec, log)
                     log.append(f"{target['name']} 受到 {d} 点伤害")
             elif k == "dmg_all":
                 for e in list(enemies):
                     if e["hp"] > 0:
-                        d = attack_enemy(player, e, op[1], log)
+                        d = attack_enemy(player, e, op[1] + prec, log)
                         log.append(f"{e['name']} 受到 {d} 点伤害")
             elif k == "dmg_hand":
                 n = sum(1 for c in player.hand if CARDS[c]["kind"] == "攻击") + 1
                 for _ in range(n):
                     target = next((e for e in enemies if e["hp"] > 0), None)
                     if target:
-                        d = attack_enemy(player, target, op[1], log)
+                        d = attack_enemy(player, target, op[1] + prec, log)
                         log.append(f"{target['name']} 受到 {d} 点伤害")
             elif k == "block":
                 before = player.block
@@ -906,8 +1058,10 @@ def play_card(player, name, enemies, log):
                     target["frozen"] = True
                     log.append(f"{target['name']} 被冻结，本回合无法行动")
             elif k == "copy_self":
+                # 复制品只进本场战斗的弃牌堆：new_battle() 会从 deck 重建牌堆，
+                # 所以战斗结束后复制品自动消失，不会永久进卡组。
                 player.discard.append(name)
-                log.append("一张复制品进入弃牌堆")
+                log.append("一张复制品进入弃牌堆（只在本场战斗有效）")
             elif k == "pick_discard":
                 if player.discard:
                     idx = choose_cards("从弃牌堆选牌入手", player.discard, op[1])
@@ -1087,6 +1241,43 @@ def play_card(player, name, enemies, log):
                     else:
                         player.hand.append(old)
                         log.append("  没有可以变的目标")
+            # —— 角色 4 · 弹药 ——
+            elif k == "ammo":
+                gain_ammo(player, op[1], log)
+            elif k == "ammo_next":
+                player.ammo_next_turn += op[1]
+                log.append(f"  下回合开始时再获得 {op[1]} 发弹药")
+            elif k == "precision":
+                player.precision += op[1]
+                log.append(f"  精准 +{op[1]}（现 {player.precision}）")
+            elif k == "dmg_double_turn":
+                player.dmg_double_turn = True
+                log.append("  本回合对敌人造成的伤害翻倍")
+            elif k == "search_ammo":
+                n = len(player.hand)
+                while player.hand:
+                    player.exhaust.append(player.hand.pop())
+                log.append(f"  把手牌全部消耗（{n} 张）")
+                gain_ammo(player, n, log)
+            elif k == "handcannon":
+                base = op[1] + op[2] * player.ammo_gained
+                target = next((e for e in enemies if e["hp"] > 0), None)
+                if target:
+                    d = attack_enemy(player, target, base + prec, log)
+                    log.append(f"  手炮 {base}（获得过 {player.ammo_gained} 发弹药）→ "
+                               f"{target['name']} 受到 {d} 点伤害")
+            elif k == "ammo_all_shot":
+                n = player.ammo
+                if n <= 0:
+                    log.append("  没有弹药")
+                else:
+                    use_ammo(player, n, enemies, log)
+                    target = next((e for e in enemies if e["hp"] > 0), None)
+                    if target:
+                        base = n * op[1]
+                        d = attack_enemy(player, target, base + prec, log)
+                        log.append(f"  全力射击 {n} 发 ×{op[1]} → "
+                                   f"{target['name']} 受到 {d} 点伤害")
             elif k == "noop":
                 pass
 
@@ -1210,6 +1401,14 @@ def show_state(player, enemies, turn):
         st.append(f"下次骰子 = {player.next_roll}")
     if player.upsign_bonus:
         st.append(f"上上签 +{player.upsign_bonus}")
+    if player.char == 4:
+        st.append(f"弹药 {player.ammo}")
+        if player.precision:
+            st.append(f"精准 {player.precision}")
+        if player.ammo_next_turn:
+            st.append(f"下回合弹药 +{player.ammo_next_turn}")
+        if player.dmg_double_turn:
+            st.append("本回合伤害×2")
     if player.relics:
         st.append("饰品：" + "/".join(player.relics))
     print("  " + ("　".join(st) if st else "无状态"))
@@ -1324,6 +1523,15 @@ def battle(player, enemies, floor_name, policy=None):
                     end_player_turn(player, enemies, log)
                     break
                 continue
+            need = CARDS[name].get("ammo_cost")
+            if need and (need == "all" or isinstance(need, int)) and player.ammo < (1 if need == "all" else need):
+                print(f"  ✗ 弹药不够（这张要 {need if need != 'all' else 1} 发，现在 {player.ammo}）")
+                fails += 1
+                if fails >= len(player.hand) + 2:
+                    print("  （没有能出的牌，自动结束回合）")
+                    end_player_turn(player, enemies, log)
+                    break
+                continue
             fails = 0
             player.hand.pop(idx)
             player.stamina -= cost
@@ -1420,6 +1628,8 @@ CARDS_HELP = """
             但同层一定留了别的节点，所以永远能绕开（绕开就没有它们的高额金币和必出金卡）
   眩晕      该敌人这一回合不行动，意图整体延后一回合（和「冻结」的区别：冻结用完就消失）
   饰品      神秘知识：每回合开始 +4 力量，整局有效
+  弹药      角色 4 的资源：每场战斗开始 2 发；消耗弹药的卡弹药不够就打不出去
+  精准      每点让「消耗弹药的卡」+1 伤害，只在本场战斗有效
 """
 
 
@@ -1613,17 +1823,17 @@ def ev_shadow(player, policy):
         print("  你无视了这个奇怪的现象，继续赶路。")
 
 
-# 角色 4 的专属事件位留给角色 4 做出来以后再填。
+# 角色 4 的专属事件位留给角色 4 做出来以后再填；通用事件四个角色都能碰。
 EVENTS = [
-    ("林中的精灵", (1, 2, 3), ev_sprite),
-    ("湖", (1, 2, 3), ev_lake),
-    ("神秘烧烤摊", (1, 2, 3), ev_bbq),
-    ("疯狂下午茶", (1, 2, 3), ev_tea),
-    ("女神", (1, 2, 3), ev_goddess),
+    ("林中的精灵", (1, 2, 3, 4), ev_sprite),
+    ("湖", (1, 2, 3, 4), ev_lake),
+    ("神秘烧烤摊", (1, 2, 3, 4), ev_bbq),
+    ("疯狂下午茶", (1, 2, 3, 4), ev_tea),
+    ("女神", (1, 2, 3, 4), ev_goddess),
     ("猛兽尸体", (1,), ev_beast),
     ("魔力水晶", (2,), ev_crystal),
     ("异世界赌场", (3,), ev_casino),
-    ("巨大阴影", (1, 2, 3), ev_shadow),
+    ("巨大阴影", (1, 2, 3, 4), ev_shadow),
 ]
 
 
@@ -1631,6 +1841,11 @@ def do_event(player, policy, seen):
     pool = [e for e in EVENTS if player.char in e[1] and e[0] not in seen]
     if not pool:
         pool = [e for e in EVENTS if player.char in e[1]]
+    if not pool:
+        # 还没有专属事件池的角色（角色 4）：只走通用事件
+        print("  ❓ 问号事件 · 静悄悄的一段路")
+        print("  这里什么都没有。")
+        return
     name, _, fn = random.choice(pool)
     seen.add(name)
     print("  ❓ 问号事件 · " + name)
@@ -1647,7 +1862,7 @@ SHOP_PRICE = {"白": 30, "蓝": 55, "金": 90}
 
 def shop(player, policy):
     char_pool = [c for c in REWARD_POOL if CARDS[c].get("owner", 1) == player.char]
-    offers = pick_reward_cards(char_pool, 3, 0)
+    offers = pick_reward_cards(char_pool, 5, 0)
     print("  🏮 商店 · 林中摊位")
     print(hr())
     while True:
@@ -1656,8 +1871,6 @@ def shop(player, policy):
             price = SHOP_PRICE.get(CARDS[c].get("rarity"), 40)
             rows.append((f"买 {RARITY_MARK.get(CARDS[c].get('rarity'), '·')} {c}"
                          f"（{price} 金）", ("card", c, price)))
-        rows.append(("体力 +20（40 金）", ("stamina", 20, 40)))
-        rows.append(("生命 +10（30 金）", ("hp", 10, 30)))
         if "魔力水晶" in player.items:
             rows.append(("卖掉魔力水晶（50 金）", ("sell", "魔力水晶", 50)))
         rows.append(("离开", ("leave", None, 0)))
@@ -1675,14 +1888,6 @@ def shop(player, policy):
             player.deck.append(what)
             offers.remove(what)
             print(f"  买下了 {what}（剩余金币 {player.gold}）")
-        elif kind == "stamina":
-            player.gold -= price
-            add_stamina(player, what)
-            print(f"  体力 +{what}（剩余金币 {player.gold}）")
-        elif kind == "hp":
-            player.gold -= price
-            got = heal(player, what)
-            print(f"  生命 +{got}（剩余金币 {player.gold}）")
         elif kind == "sell":
             player.gold += price
             player.items.remove(what)
