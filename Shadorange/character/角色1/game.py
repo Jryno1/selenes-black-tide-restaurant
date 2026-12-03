@@ -15,12 +15,15 @@
     · 牌库按 抽牌堆 / 手牌 / 弃牌堆 / 消耗堆 四堆运作
     · 层数无上限，敌怪分布以 7 层为一个循环
     · 卡牌分 白 / 蓝 / 金 三档稀有度，掉落概率随层数倾斜，BOSS 必出金
+    · 遗物分 白 / 蓝 / 红 / 金 / 彩 五档；开局 3 个遗物栏，从收藏里挑，对局结束带出
 
 数据来源：docs/00-overview/游戏企划书.md（角色 1 全套卡 + 地图 1 敌怪）
          docs/10-design/characters/角色2-检索展开.md、角色3-骰子.md
-未实现：遗物、事件房、卡牌升级、敌怪随圈数变强（都不影响这一版的骨架验证）
+未实现：卡牌升级、遗物以外的掉落类型（不影响这一版的骨架验证）
 """
 
+import json
+import os
 import random
 import sys
 
@@ -205,36 +208,40 @@ CARDS = {
     # ================= 角色 4 · 弹药 =================
     # —— 初始 ——
     "发射": {"kind": "攻击", "owner": 4, "no_reward": True, "ammo_cost": 1,
-             "text": "消耗 1 弹，打 15", "ops": [("dmg", 15)]},
+             "text": "消耗 1 弹，打 25", "ops": [("dmg", 25)]},
     "装填": {"kind": "技能", "owner": 4, "no_reward": True,
              "text": "获得 2 发弹药", "ops": [("ammo", 2)]},
 
     # —— 攻击 ——
     "半自动开火": {"kind": "攻击", "owner": 4, "ammo_cost": 1,
-                   "text": "打 10，消耗 1 弹后补 1 弹", "ops": [("dmg", 10), ("ammo", 1)]},
+                   "text": "打 15，消耗 1 弹后补 1 弹", "ops": [("dmg", 15), ("ammo", 1)]},
     "匍匐射击": {"kind": "攻击", "owner": 4, "ammo_cost": 1,
-                 "text": "防 5，打 12（耗 1 弹）", "ops": [("block", 5), ("dmg", 12)]},
+                 "text": "防 5，打 17（耗 1 弹）", "ops": [("block", 5), ("dmg", 17)]},
     "散射": {"kind": "攻击", "owner": 4, "ammo_cost": 2,
-             "text": "全体 12（耗 2 弹）", "ops": [("dmg_all", 12)]},
+             "text": "全体 16（耗 2 弹）", "ops": [("dmg_all", 16)]},
     "三发射击": {"kind": "攻击", "owner": 4, "ammo_cost": 3,
-                 "text": "打 13×3（耗 3 弹）", "ops": [("dmg", 13), ("dmg", 13), ("dmg", 13)]},
+                 "text": "打 16×3（耗 3 弹）", "ops": [("dmg", 16), ("dmg", 16), ("dmg", 16)]},
     "全力射击": {"kind": "攻击", "owner": 4, "ammo_cost": "all",
-                 "text": "消耗全部弹药，每发 12 伤", "ops": [("ammo_all_shot", 12)]},
+                 "text": "消耗全部弹药，每发 15 伤", "ops": [("ammo_all_shot", 15)]},
     "交叉射击": {"kind": "攻击", "owner": 4, "ammo_cost": 1,
-                 "text": "打 12 抽 2（耗 1 弹）", "ops": [("dmg", 12), ("draw", 2)]},
-    "肘击": {"kind": "攻击", "owner": 4, "text": "打 9，虚弱 1", "ops": [("dmg", 9), ("weak_enemy", 1)]},
+                 "text": "打 16 抽 2（耗 1 弹）", "ops": [("dmg", 16), ("draw", 2)]},
+    "肘击": {"kind": "攻击", "owner": 4, "text": "打 12，虚弱 1", "ops": [("dmg", 12), ("weak_enemy", 1)]},
     "前刺": {"kind": "攻击", "owner": 4, "text": "打 9，下一张攻击牌 2 倍伤害",
              "ops": [("dmg", 9), ("double_next",)]},
     "手炮": {"kind": "攻击", "owner": 4, "ammo_cost": 1,
-             "text": "打 12（每获得 1 弹 +4），耗 1 弹", "ops": [("handcannon", 12, 4)]},
+             "text": "打 16（每获得 1 弹 +4），耗 1 弹", "ops": [("handcannon", 16, 4)]},
+    "击溃": {"kind": "攻击", "owner": 4, "ammo_cost": 1,
+             "text": "打 16，流血 5（耗 1 弹）", "ops": [("dmg", 16), ("bleed", 5)]},
 
     # —— 技能 ——
-    "掩体": {"kind": "技能", "owner": 4, "text": "防 8，获得 1 弹",
-             "ops": [("block", 8), ("ammo", 1)]},
-    "空枪": {"kind": "技能", "owner": 4, "ammo_cost": 1, "text": "防 10（耗 1 弹）",
-             "ops": [("block", 10)]},
+    "掩体": {"kind": "技能", "owner": 4, "text": "防 10，获得 1 弹",
+             "ops": [("block", 10), ("ammo", 1)]},
+    "空枪": {"kind": "技能", "owner": 4, "ammo_cost": 1, "text": "防 12（耗 1 弹）",
+             "ops": [("block", 12)]},
     "子弹袋": {"kind": "技能", "owner": 4, "text": "获得 3 弹，下回合再 +1 弹",
                "ops": [("ammo", 3), ("ammo_next", 1)]},
+    "快速装填": {"kind": "技能", "owner": 4, "text": "获得 2 弹，抽 2",
+                 "ops": [("ammo", 2), ("draw", 2)]},
     "瞄准": {"kind": "技能", "owner": 4, "text": "精准 +4", "ops": [("precision", 4)]},
     "上膛": {"kind": "技能", "owner": 4, "text": "精准 +2，抽 2，获得 1 弹",
              "ops": [("precision", 2), ("draw", 2), ("ammo", 1)]},
@@ -278,7 +285,7 @@ CHARS = {
         "ability": "回合开始时随机一张卡池卡加入手牌"},
     4: {"name": "弹药", "hp": 45, "draw": 5,
         "deck": ["打击"] * 4 + ["防御"] * 4 + ["发射", "装填"],
-        "ability": "每场战斗开始时获得 2 发弹药"},
+        "ability": "每场战斗开始时获得 3 发弹药"},
 }
 
 # 角色 4 的弹药：消耗弹药的卡（整装待发从这里随机塞牌）
@@ -326,11 +333,11 @@ RARITY = {
     "孤注一掷": "金", "转运": "金", "欺骗": "金",
     "水银之蛇": "金", "贫疫": "金", "大吉": "金",
     # —— 角色 4 · 弹药 ——
-    "半自动开火": "白", "匍匐射击": "白", "散射": "白", "肘击": "白",
+    "半自动开火": "白", "匍匐射击": "白", "散射": "白", "肘击": "白", "击溃": "白",
     "三发射击": "蓝", "交叉射击": "蓝", "前刺": "蓝",
     "全力射击": "金", "手炮": "金",
     "掩体": "白", "空枪": "白",
-    "子弹袋": "蓝", "瞄准": "蓝", "退壳": "蓝", "前滚翻": "蓝", "换弹": "蓝",
+    "子弹袋": "蓝", "快速装填": "白", "瞄准": "蓝", "退壳": "蓝", "前滚翻": "蓝", "换弹": "蓝",
     "上膛": "金", "要害分析": "金",
     "搜寻": "白",
     "打靶": "蓝", "武器库": "蓝", "流弹": "蓝", "整装待发": "金",
@@ -366,9 +373,10 @@ COSTS = {
     # —— 角色 4 ——
     "发射": 1, "装填": 1,
     "半自动开火": 1, "匍匐射击": 1, "散射": 1, "三发射击": 1, "交叉射击": 1, "肘击": 1,
+    "击溃": 1,
     "前刺": 2, "全力射击": 3, "手炮": 3,
-    "掩体": 1, "空枪": 1, "子弹袋": 2, "瞄准": 1, "上膛": 2, "退壳": 1,
-    "要害分析": 3, "前滚翻": 2, "搜寻": 1, "换弹": 2,
+    "掩体": 1, "空枪": 1, "子弹袋": 2, "快速装填": 2, "瞄准": 1, "上膛": 2, "退壳": 1,
+    "要害分析": 3, "前滚翻": 2, "搜寻": 2, "换弹": 2,
     "打靶": 2, "武器库": 2, "流弹": 2, "整装待发": 3,
     "漩涡": 1,
 }
@@ -671,6 +679,327 @@ def roll_die(player, enemies, log):
     return face
 
 
+
+# ---------------------------------------------------------------- 遗物
+# 橙子 2026-12-03：遗物系统。
+# · 分 白 / 蓝 / 红 / 金 / 彩 五档
+# · 开局自带 3 个遗物栏：从收藏里挑最多 3 个带进这一局
+# · 局内捡到的遗物立刻生效、不占栏位；对局结束（不管胜败）全部存进收藏
+# · 掉落：每场战斗按「这个遗物在该来源上的概率」逐个判定，一场最多掉 1 个
+
+RELIC_SLOTS = 3
+RELIC_MARK = {"白": "▢", "蓝": "◆", "红": "✦", "金": "★", "彩": "❋"}
+RELIC_ORDER = list(RELIC_MARK)
+
+# 掉落概率整体系数（2026-12-03 定：乘 0.4–0.6，取 0.5）
+RELIC_DROP_SCALE = 0.5
+
+# 名字: {稀有度, 说明, drops={来源: 概率}}
+# 来源：弱怪 / 强怪 / 精英 / 精英2（史莱姆精英）/ boss
+RELICS = {
+    # —— 弱怪 ——
+    "沾血匕首": {"rarity": "白", "drops": {"弱怪": 0.20}, "text": "力量 +2（永久）"},
+    "凝固灵魂": {"rarity": "白", "drops": {"弱怪": 0.20}, "text": "回合结束时，获得等同于手牌数的格挡"},
+    "盾牌": {"rarity": "白", "drops": {"弱怪": 0.10}, "text": "回合结束时获得 4 点格挡"},
+    "兽爪": {"rarity": "白", "drops": {"弱怪": 0.10}, "text": "每打出一张牌，对随机敌人造成 2 点伤害"},
+    "头骨": {"rarity": "白", "drops": {"弱怪": 0.10}, "text": "每打出一张攻击牌，获得 1 点格挡"},
+    "铃铛": {"rarity": "白", "drops": {"弱怪": 0.10}, "text": "立刻移除卡组里的 1 张牌"},
+    "皮靴": {"rarity": "白", "drops": {"弱怪": 0.10}, "text": "敏捷 +1（每次获得格挡都算）"},
+    "小血瓶": {"rarity": "白", "drops": {"弱怪": 0.10}, "text": "战斗结束时回复 1 点生命"},
+    "捕兽夹": {"rarity": "蓝", "drops": {"弱怪": 0.05}, "text": "神秘肉类掉落 +10%（原型：战斗后 10% 多 1 个怪物肉）"},
+    # —— 强怪 ——
+    "枯叶": {"rarity": "白", "drops": {"强怪": 0.20}, "text": "每 3 回合多抽 1 张牌"},
+    "花蕊": {"rarity": "白", "drops": {"强怪": 0.20}, "text": "每场战斗一次：回合结束时可以保留 1 张手牌"},
+    "法棍": {"rarity": "白", "drops": {"强怪": 0.10}, "text": "卡组里名字含「打击」的牌 +3 伤害"},
+    "羽毛笔": {"rarity": "白", "drops": {"强怪": 0.10}, "text": "每局一次：岔路口可以重掷这一层的节点"},
+    "糖果": {"rarity": "白", "drops": {"强怪": 0.10}, "text": "每次获得金币，回复 1 点生命"},
+    "破布": {"rarity": "白", "drops": {"强怪": 0.10}, "text": "没打出攻击牌就结束回合时，获得 6 点格挡"},
+    "存钱罐": {"rarity": "白", "drops": {"强怪": 0.10}, "text": "每次获得的金币 +5"},
+    "望远镜": {"rarity": "蓝", "drops": {"强怪": 0.05}, "text": "岔路口能看见问号事件的名称"},
+    "生锈的斧头": {"rarity": "蓝", "drops": {"强怪": 0.05}, "text": "一回合内对同一敌人连打 5 张攻击牌，力量 +1"},
+    # —— 精英 ——
+    "号角": {"rarity": "白", "drops": {"精英": 0.20}, "text": "每回合开始获得 3 点怒气"},
+    "铁棍": {"rarity": "白", "drops": {"精英": 0.20}, "text": "选 2 张牌，永久 +3 格挡"},
+    "泉水": {"rarity": "白", "drops": {"精英": 0.10}, "text": "力量 +1、敏捷 +1"},
+    "史莱姆泥": {"rarity": "白", "drops": {"精英2": 0.10}, "text": "把卡组里 1 张牌的复制品加进卡组"},
+    "锡纸": {"rarity": "蓝", "drops": {"精英": 0.05}, "text": "精英掉蓝遗物的概率 +10%"},
+    "金块": {"rarity": "蓝", "drops": {"精英": 0.10}, "text": "获得 100 金币"},
+    "鱼刺": {"rarity": "蓝", "drops": {"精英": 0.10}, "text": "每造成一次未被格挡的伤害，给该敌人 1 层流血"},
+    "香蕉皮": {"rarity": "蓝", "drops": {"精英": 0.10}, "text": "敌人的意图有 10% 概率失效"},
+    # —— Boss ——
+    "琥珀": {"rarity": "红", "drops": {"boss": 0.10}, "text": "战斗结束时回复 3 点体力"},
+    "气生根": {"rarity": "蓝", "drops": {"boss": 0.10}, "text": "敏捷 +2"},
+    # —— 事件 ——
+    "神秘知识": {"rarity": "金", "drops": {}, "text": "每回合开始力量 +4（「巨大阴影」事件给的）"},
+}
+
+COLLECTION_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "遗物收藏.json")
+_COLLECTION = {"owned": {}}
+
+
+def has_relic(player, name):
+    return name in player.relics
+
+
+def relic_text(name):
+    d = RELICS[name]
+    return f"{RELIC_MARK[d['rarity']]} {name}（{d['rarity']}）：{d['text']}"
+
+
+def load_collection():
+    """读收藏：{"owned": {名字: 件数}}；兼容旧的 {"owned": [名字, ...]} 列表格式。"""
+    _COLLECTION["owned"] = {}
+    if not _CTX.get("use_save", True):
+        return _COLLECTION["owned"]
+    try:
+        with open(COLLECTION_PATH, encoding="utf-8-sig") as f:
+            data = json.load(f)
+        owned = data.get("owned", {})
+        if isinstance(owned, list):
+            for n in owned:
+                if n in RELICS:
+                    _COLLECTION["owned"][n] = _COLLECTION["owned"].get(n, 0) + 1
+        elif isinstance(owned, dict):
+            for n, c in owned.items():
+                if n in RELICS and isinstance(c, int) and c > 0:
+                    _COLLECTION["owned"][n] = c
+    except (OSError, ValueError):
+        pass
+    return _COLLECTION["owned"]
+
+
+def collection_count():
+    return sum(_COLLECTION["owned"].values())
+
+
+def save_collection(names):
+    if not _CTX.get("save_relics", True):
+        return
+    for n in names:
+        if n in RELICS:
+            _COLLECTION["owned"][n] = _COLLECTION["owned"].get(n, 0) + 1
+    try:
+        with open(COLLECTION_PATH, "w", encoding="utf-8") as f:
+            json.dump({"owned": _COLLECTION["owned"]}, f, ensure_ascii=False, indent=1)
+    except OSError:
+        pass
+
+
+def gain_gold(player, n):
+    """拿金币：存钱罐 +5，糖果回 1 血。返回实际到手数量。"""
+    total = n + (5 if has_relic(player, "存钱罐") else 0)
+    player.gold += total
+    if n > 0 and has_relic(player, "糖果"):
+        got = heal(player, 1)
+        if got:
+            print(f"  ✦ 糖果：生命 +{got}")
+    return total
+
+
+def relic_dex(player):
+    """遗物给的持久敏捷：每次获得格挡现算，熔炉吃掉一件就会少。"""
+    n = 1 if has_relic(player, "皮靴") else 0
+    n += 1 if has_relic(player, "泉水") else 0
+    n += 2 if has_relic(player, "气生根") else 0
+    return n
+
+
+def relic_strength(player):
+    """遗物给的力量：沾血匕首 +2、泉水 +1。"""
+    return (2 if has_relic(player, "沾血匕首") else 0) + \
+           (1 if has_relic(player, "泉水") else 0)
+
+
+def sync_relic_strength(player):
+    """把遗物力量同步到 player.strength；熔炉熔掉一件会把多给的那部分减回来。"""
+    target = relic_strength(player)
+    diff = target - player.relic_str_total
+    if diff:
+        player.strength += diff
+        player.relic_str_total = target
+    return diff
+
+
+def gain_relic(player, name):
+    """拿到一个遗物：立刻生效，进 player.relics。
+    已经拥有过的同名遗物不会再生效，而是进 materials（可以拿去熔炉融合）。"""
+    if name not in RELICS:
+        return False
+    if name in player.relics:
+        player.relic_extra.append(name)
+        print(f"\n  ✦ 又一件 {relic_text(name)}（重复）→ 收进材料包，可以扔进熔炉")
+        return True
+    player.relics.append(name)
+    print(f"\n  ✦ 获得遗物 {relic_text(name)}")
+    if name in ("沾血匕首", "泉水"):
+        d = sync_relic_strength(player)
+        print(f"    力量 +{d}（永久）")
+    if name in ("皮靴", "气生根"):
+        print(f"    敏捷 +{relic_dex(player)}（每次获得格挡都算）")
+    elif name == "金块":
+        n = gain_gold(player, 100)
+        print(f"    金币 +{n}（现在 {player.gold}）")
+    elif name == "铃铛" and player.deck:
+        idx = choose_cards("铃铛：选 1 张牌永久移除", player.deck, 1)
+        for i in sorted(idx, reverse=True):
+            gone = player.deck.pop(i)
+            print(f"    {gone} 从卡组里消失了")
+    elif name == "铁棍" and player.deck:
+        idx = choose_cards("铁棍：选 2 张牌，永久 +3 格挡", player.deck, 2)
+        for i in idx:
+            c = player.deck[i]
+            player.card_block[c] = player.card_block.get(c, 0) + 3
+            print(f"    {c} 的格挡 +3（永久）")
+    elif name == "史莱姆泥" and player.deck:
+        idx = choose_cards("史莱姆泥：复制 1 张牌进卡组", player.deck, 1)
+        if idx:
+            c = player.deck[idx[0]]
+            player.deck.append(c)
+            print(f"    {c} 的复制品进了卡组")
+    return True
+
+
+POLICY_RELICS = ["沾血匕首", "皮靴", "泉水", "气生根", "号角", "凝固灵魂", "兽爪",
+                 "盾牌", "小血瓶", "琥珀", "金块", "存钱罐", "糖果", "鱼刺", "法棍",
+                 "铁棍", "史莱姆泥", "生锈的斧头", "香蕉皮", "枯叶", "头骨", "破布",
+                 "望远镜", "羽毛笔", "花蕊", "铃铛", "锡纸", "捕兽夹", "神秘知识"]
+
+
+def choose_start_relics(player, policy=None):
+    """开局从收藏里挑最多 3 个带进这一局（同一种只带一件，多的只能熔炉用）。"""
+    owned = list(_COLLECTION["owned"])
+    if not owned:
+        return
+    owned.sort(key=lambda n: RELIC_ORDER.index(RELICS[n]["rarity"]))
+    if _CTX["policy"] is not None:
+        picks = [n for n in POLICY_RELICS if n in owned][:RELIC_SLOTS]
+        for n in picks:
+            gain_relic(player, n)
+        if picks:
+            print(f"\n  带出遗物：{'、'.join(picks)}")
+        return
+    print("\n" + hr("═"))
+    print(f"  🎒 遗物收藏：{collection_count()} 件（{len(owned)} 种），开局可以带 {RELIC_SLOTS} 个")
+    for i, n in enumerate(owned, 1):
+        print(f"    {i}. {relic_text(n)}")
+    print("  （输序号带上，可以带多个；直接回车 = 不带）")
+    picks = []
+    while len(picks) < RELIC_SLOTS:
+        raw = input("  >> ").strip()
+        if not raw:
+            break
+        if not raw.isdigit() or not (1 <= int(raw) <= len(owned)):
+            print("  ✗ 输序号，或回车结束")
+            continue
+        n = owned[int(raw) - 1]
+        if n in picks:
+            print("  这个已经带了")
+            continue
+        picks.append(n)
+        print(f"  ✔ 带上 {n}（{len(picks)}/{RELIC_SLOTS}）")
+    for n in picks:
+        gain_relic(player, n)
+
+
+def relic_turn_start(player):
+    if has_relic(player, "号角"):
+        player.rage += 3
+        print("  ✦ 号角：怒气 +3")
+    if has_relic(player, "枯叶") and player.turn_no % 3 == 0:
+        if player.draw(1):
+            print("  ✦ 枯叶：多抽 1 张")
+
+
+def relic_turn_end(player):
+    if has_relic(player, "凝固灵魂") and player.hand:
+        before = player.block
+        player.gain_block(len(player.hand))
+        print(f"  ✦ 凝固灵魂：获得 {player.block - before} 点格挡")
+    if has_relic(player, "盾牌"):
+        before = player.block
+        player.gain_block(4)
+        print(f"  ✦ 盾牌：获得 {player.block - before} 点格挡")
+    if has_relic(player, "破布") and player.attacks_this_turn == 0:
+        before = player.block
+        player.gain_block(6)
+        print(f"  ✦ 破布：本回合没打攻击牌，获得 {player.block - before} 点格挡")
+    if has_relic(player, "花蕊") and player.hand and not player.flower_used:
+        idx = choose_cards("花蕊：选一张手牌保留（回车跳过）", player.hand, 1,
+                           allow_skip=True)
+        if idx:
+            player.flower_used = True
+            player.retain_card = player.hand.pop(idx[0])
+            print(f"  ✦ 花蕊：{player.retain_card} 保留")
+
+
+def relic_on_card(player, name, enemies, log):
+    kind = CARDS[name]["kind"]
+    if has_relic(player, "兽爪"):
+        alive = [e for e in enemies if e["hp"] > 0]
+        if alive:
+            e = random.choice(alive)
+            blocked = min(e["block"], 2)
+            e["block"] -= blocked
+            e["hp"] -= 2 - blocked
+            log.append(f"  ✦ 兽爪：{e['name']} 受到 {2 - blocked} 点伤害")
+    if kind == "攻击":
+        player.attacks_this_turn += 1
+        if has_relic(player, "头骨"):
+            player.block += 1
+            log.append("  ✦ 头骨：格挡 +1")
+        if has_relic(player, "生锈的斧头"):
+            target = next((e for e in enemies if e["hp"] > 0), None)
+            tname = target["name"] if target else None
+            if tname == player.axe_target:
+                player.axe_count += 1
+            else:
+                player.axe_target, player.axe_count = tname, 1
+            if player.axe_count >= 5:
+                player.strength += 1
+                player.axe_count = 0
+                log.append("  ✦ 生锈的斧头：连砍 5 张，力量 +1")
+
+
+def relic_battle_end(player):
+    if has_relic(player, "小血瓶"):
+        got = heal(player, 1)
+        if got:
+            print(f"  ✦ 小血瓶：生命 +{got}")
+    if has_relic(player, "琥珀"):
+        add_stamina(player, 3)
+        print("  ✦ 琥珀：体力 +3")
+    if has_relic(player, "捕兽夹") and random.random() < 0.10:
+        player.meat += 1
+        print("  ✦ 捕兽夹：多捡到 1 个怪物肉")
+
+
+def relic_drop_kind(node, names):
+    if node == NODE_BOSS:
+        return "boss"
+    if node == NODE_ELITE:
+        return "精英2" if any("史莱姆" in n for n in names) else "精英"
+    if any(n.startswith(("敌怪5", "敌怪6", "敌怪7")) for n in names):
+        return "强怪"
+    return "弱怪"
+
+
+def roll_relic_drop(player, kind):
+    """一场战斗最多掉 1 件：先把所有判定成功的收起来，再随机挑一件
+    （否则字典里排在前面的遗物会吃掉后面所有 5% 的稀有件）。
+    概率整体乘 RELIC_DROP_SCALE；已经拥有的遗物也会再掉，重复的那件当熔炉材料。"""
+    hits = []
+    for name, d in RELICS.items():
+        p = d["drops"].get(kind)
+        if not p:
+            continue
+        p = p * RELIC_DROP_SCALE
+        if kind == "精英" and has_relic(player, "锡纸") and d["rarity"] == "蓝":
+            p = p * 1.1
+        if random.random() < p:
+            hits.append(name)
+    return random.choice(hits) if hits else None
+
+
 class Player:
     def __init__(self, char=1, deck=None):
         if isinstance(char, list):        # 兼容 Player(卡组列表) 的旧写法
@@ -699,7 +1028,17 @@ class Player:
         self.dmg_counter = 0
         self.entangle = 0
         self.gold = GOLD_START         # 金币：开局 50
-        self.relics = []               # 饰品（神秘知识等）
+        self.relics = []               # 已持有、正在生效的遗物（见 RELICS 表）
+        self.relic_extra = []          # 重复的遗物：不生效，只能在熔炉里当材料
+        self.relic_str_total = 0       # 遗物已经加进 strength 的力量（熔炉拆件时要减回来）
+        self.card_block = {}           # 铁棍：按牌名永久加格挡
+        self.turn_no = 0               # 本场战斗第几回合
+        self.attacks_this_turn = 0     # 本回合打出的攻击牌数（破布用）
+        self.retain_card = None        # 花蕊：要保留的手牌
+        self.flower_used = False       # 花蕊：每场战斗一次
+        self.axe_target = None         # 生锈的斧头：连续攻击的敌人
+        self.axe_count = 0
+        self.quill_used = False        # 羽毛笔：每局一次重掷岔路
         self.meat = 0                  # 怪物肉（厨房原料）
         self.items = []                # 事件道具（魔力水晶等）
         self.balls_played = set()      # 本回合打出过的球（凑组合用）
@@ -731,11 +1070,16 @@ class Player:
         self.next_roll = None
         self.powers = {}
         # 角色 4：每场战斗开始时 2 发弹药（个人能力）
-        self.ammo = 2 if self.char == 4 else 0
+        self.ammo = 3 if self.char == 4 else 0
         self.ammo_next_turn = 0
         self.precision = 0
         self.ammo_gained = 0
         self.dmg_double_turn = False
+        self.turn_no = 0
+        self.attacks_this_turn = 0
+        self.retain_card = None
+        self.flower_used = False
+        self.axe_target, self.axe_count = None, 0
 
     # —— 能力（可叠加，下个回合开始失效）——
     def has_power(self, name):
@@ -764,6 +1108,7 @@ class Player:
         return got
 
     def start_turn(self, enemies=None):
+        self.turn_no += 1
         # 缠绕先结算，用的是你上回合留下的格挡（所以格挡能顶掉它），然后才清格挡
         if self.entangle > 0 and self.hp > 0:
             taken, blocked = self.take_damage(self.entangle)
@@ -805,10 +1150,11 @@ class Player:
             if enemies:
                 print(f"  ✦ 灵魂之力：全体 {9 * n} 伤")
 
-        # 饰品：神秘知识 —— 每回合开始 +4 力量
+        # 遗物「神秘知识」—— 每回合开始 +4 力量
         if "神秘知识" in self.relics:
             self.strength += 4
             print("  ✦ 神秘知识：力量 +4")
+        relic_turn_start(self)
 
         self.draw(self.draw_per_turn)
 
@@ -847,26 +1193,30 @@ class Player:
                 print(f"  ✦ 宿命：随机拿到 {pick}")
 
     def end_turn(self):
-        keep = None
+        relic_turn_end(self)              # 遗物：凝固灵魂 / 盾牌 / 破布 / 花蕊
+        keep = []
         if self.char == 2 and self.hand:
             idx = choose_cards("回合结束：选一张手牌留下（其余弃掉）", self.hand, 1,
                                allow_skip=True)
             if idx:
-                keep = self.hand.pop(idx[0])
+                keep.append(self.hand.pop(idx[0]))
+        if self.retain_card is not None:  # 花蕊保留的那张
+            keep.append(self.retain_card)
+            self.retain_card = None
         for c in self.hand:
             self.discard.append(c)
             if c == "弃子":
                 before = self.block
                 self.gain_block(12)
                 print(f"  ✦ 弃子被丢弃：获得 {self.block - before} 点格挡")
-        self.hand = [keep] if keep is not None else []
+        self.hand = keep
         self.dmg_double_turn = False      # 要害分析只管本回合
 
     # —— 数值 ——
     def gain_block(self, n):
         if self.slow > 0:
             n = int(n * 0.75)
-        n += self.dexterity
+        n += self.dexterity + relic_dex(self)
         if n > 0:
             self.block += n
             if self.dexterity > 0:
@@ -895,13 +1245,15 @@ def attack_enemy(player, enemy, base, log):
         dmg = max(0, dmg - player.flat_penalty)
     if player.dmg_double_turn:            # 要害分析：本回合伤害 ×2
         dmg *= 2
-    if enemy["bleed"] > 0:
+    if enemy["bleed"] > 0:                 # 流血本回合内不消耗，层数一直累加
         dmg += enemy["bleed"]
-        enemy["bleed"] = 0
     blocked = min(enemy["block"], dmg)
     enemy["block"] -= blocked
     dealt = dmg - blocked
     enemy["hp"] -= dealt
+    if dealt > 0 and has_relic(player, "鱼刺"):
+        enemy["bleed"] += 1
+        log.append(f"  ✦ 鱼刺：{enemy['name']} 流血 +1（共 {enemy['bleed']}）")
 
     # 能力触发
     if dealt > 0:
@@ -918,7 +1270,7 @@ def attack_enemy(player, enemy, base, log):
             while player.thorns_bank >= 5:
                 player.thorns_bank -= 5
                 player.block += n
-        n = player.power_stacks("刺伤")
+        n = player.power_stacks("刺伤")      # 造成伤害之后再挂层，这一击吃不到
         if n:
             enemy["bleed"] += n
         n = player.power_stacks("贫疫")
@@ -980,6 +1332,8 @@ def play_card(player, name, enemies, log):
 
     # 精准：每点给「消耗弹药的卡」+1 伤害
     prec = player.precision if ammo_cost else 0
+    # 法棍：名字里含「打击」的牌 +3 伤害
+    club = 3 if (has_relic(player, "法棍") and "打击" in name) else 0
 
     for _ in range(times):
         for op in ops:
@@ -987,23 +1341,23 @@ def play_card(player, name, enemies, log):
             if k == "dmg":
                 target = next((e for e in enemies if e["hp"] > 0), None)
                 if target:
-                    d = attack_enemy(player, target, op[1] + prec, log)
+                    d = attack_enemy(player, target, op[1] + prec + club, log)
                     log.append(f"{target['name']} 受到 {d} 点伤害")
             elif k == "dmg_all":
                 for e in list(enemies):
                     if e["hp"] > 0:
-                        d = attack_enemy(player, e, op[1] + prec, log)
+                        d = attack_enemy(player, e, op[1] + prec + club, log)
                         log.append(f"{e['name']} 受到 {d} 点伤害")
             elif k == "dmg_hand":
                 n = sum(1 for c in player.hand if CARDS[c]["kind"] == "攻击") + 1
                 for _ in range(n):
                     target = next((e for e in enemies if e["hp"] > 0), None)
                     if target:
-                        d = attack_enemy(player, target, op[1] + prec, log)
+                        d = attack_enemy(player, target, op[1] + prec + club, log)
                         log.append(f"{target['name']} 受到 {d} 点伤害")
             elif k == "block":
                 before = player.block
-                player.gain_block(op[1])
+                player.gain_block(op[1] + player.card_block.get(name, 0))
                 log.append(f"获得 {player.block - before} 点格挡")
             elif k == "draw":
                 got = player.draw(op[1])
@@ -1057,6 +1411,11 @@ def play_card(player, name, enemies, log):
                 if target:
                     target["frozen"] = True
                     log.append(f"{target['name']} 被冻结，本回合无法行动")
+            elif k == "bleed":
+                target = next((e for e in enemies if e["hp"] > 0), None)
+                if target:
+                    target["bleed"] += op[1]
+                    log.append(f"{target['name']} 流血 +{op[1]}（共 {target['bleed']}）")
             elif k == "copy_self":
                 # 复制品只进本场战斗的弃牌堆：new_battle() 会从 deck 重建牌堆，
                 # 所以战斗结束后复制品自动消失，不会永久进卡组。
@@ -1133,7 +1492,7 @@ def play_card(player, name, enemies, log):
                 balls = [c for c in player.hand if c in BALLS]
                 balls.sort(key=lambda c: CARDS[c].get("atk", 0), reverse=True)
                 pick = balls[:3]
-                base = 6 + sum(CARDS[c].get("atk", 0) for c in pick)
+                base = 6 + sum(CARDS[c].get("atk", 0) for c in pick) + club
                 target = next((e for e in enemies if e["hp"] > 0), None)
                 if target:
                     d = attack_enemy(player, target, base, log)
@@ -1297,6 +1656,8 @@ def play_card(player, name, enemies, log):
         player.dice_charges += n
         log.append(f"  ✦ 水银之蛇 ×{n}：获得 {n} 次指定骰子点数的机会")
 
+    relic_on_card(player, name, enemies, log)
+
 
 def enemy_act(player, enemy, log):
     if enemy["hp"] <= 0:
@@ -1308,6 +1669,9 @@ def enemy_act(player, enemy, log):
     if enemy.get("frozen"):
         enemy["frozen"] = False
         log.append(f"  {enemy['name']} 被冻结，跳过行动")
+        return
+    if has_relic(player, "香蕉皮") and random.random() < 0.10:
+        log.append(f"  ✦ 香蕉皮：{enemy['name']} 的意图失效了")
         return
     it = enemy["intents"][enemy["i"] % len(enemy["intents"])]
     enemy["i"] += 1
@@ -1409,8 +1773,13 @@ def show_state(player, enemies, turn):
             st.append(f"下回合弹药 +{player.ammo_next_turn}")
         if player.dmg_double_turn:
             st.append("本回合伤害×2")
-    if player.relics:
-        st.append("饰品：" + "/".join(player.relics))
+    if player.relics or player.relic_extra:
+        counts = {}
+        for n in player.relics + player.relic_extra:
+            counts[n] = counts.get(n, 0) + 1
+        st.append("遗物：" + "/".join(
+            RELIC_MARK.get(RELICS.get(n, {}).get("rarity", "白"), "·") + n + (f"×{c}" if c > 1 else "")
+            for n, c in counts.items()))
     print("  " + ("　".join(st) if st else "无状态"))
     print(hr())
     for idx, e in enumerate(enemies, 1):
@@ -1458,11 +1827,20 @@ def burn_tick(player, enemies, log):
         log.append(f"  {e['name']} 灼烧发作 {e['burn']} 层，受到 {tick} 点伤害{extra}")
 
 
+def bleed_fade(enemies, log):
+    """你的回合结束：流血清空（层数只在你这一个回合内叠加，2026-12-03 定）。"""
+    for e in enemies:
+        if e["hp"] > 0 and e.get("bleed", 0) > 0:
+            log.append(f"  {e['name']} 的流血清空（{e['bleed']} 层）")
+            e["bleed"] = 0
+
+
 def end_player_turn(player, enemies, log):
     player.end_turn()
     burn_tick(player, enemies, log)     # 回合结束：灼烧先结算
     slime_merge(enemies, log)           # 再判史莱姆合体
     cleanup_enemies(enemies, log)
+    bleed_fade(enemies, log)            # 流血清空（层数不跨回合）
 
 
 def battle(player, enemies, floor_name, policy=None):
@@ -1611,7 +1989,8 @@ CARDS_HELP = """
   虚弱      攻击伤害 -50%
   缓慢      获得格挡 -25%
   脆弱      受到伤害 +50%
-  流血      下一次受到的伤害 +层数，然后清空
+  流血      同一回合内每次受到的伤害 +层数，层数可以叠；你的回合结束时清空
+            （施加层数的牌/能力/遗物都在伤害之后结算，所以这一击吃不到新挂的层）
   灼烧      你的回合结束时发作，每层掉 1 血（有「烈焰」则每层 4 血×层数），层数一直保留
   缠绕      你的回合开始时掉血，会被格挡吃掉（和敌人的攻击一样）
   能力      打出后一直生效到本场战斗结束；同一张可以叠层，层数越大效果越强；
@@ -1630,6 +2009,11 @@ CARDS_HELP = """
   饰品      神秘知识：每回合开始 +4 力量，整局有效
   弹药      角色 4 的资源：每场战斗开始 2 发；消耗弹药的卡弹药不够就打不出去
   精准      每点让「消耗弹药的卡」+1 伤害，只在本场战斗有效
+  遗物      ▢白 / ◆蓝 / ✦红 / ★金 / ❋彩 五档。开局 3 个栏位，从收藏里挑着带；
+            局内捡到的立刻生效、不占栏位，对局结束（不管胜败）都会存进收藏
+   重复遗物 已经有的遗物还会再掉；重复的那件不生效，进材料包专供熔炉
+   熔炉     地图上的 🔥 节点：一次丢 2–5 件遗物进去，有概率熔出一件更高档的
+            （2 件 45% / 3 件 60% / 4 件 75% / 5 件 90%；失败则材料烧成灰）
 """
 
 
@@ -1684,7 +2068,7 @@ def ev_sprite(player, policy):
         print(f"  体力 +12，生命 +{got}")
     else:
         print("  你悄悄走开，在附近幸运地捡到 30 金币。")
-        player.gold += 30
+        gain_gold(player, 30)
         print("  金币 +30")
 
 
@@ -1700,7 +2084,7 @@ def ev_lake(player, policy):
     else:
         print("  你不敢下水，绕湖而行，从湖边的小怪身上捡了不少金币。")
         add_stamina(player, -5)
-        player.gold += 25
+        gain_gold(player, 25)
         print("  体力 -5，金币 +25")
 
 
@@ -1735,12 +2119,12 @@ def ev_goddess(player, policy):
     c = ask(player, "选哪把？", ["金斧子", "银斧子", "铁斧子"])
     if c == 0:
         print("  「你撒谎！」她震怒了。你落荒而逃，还是挨了一下，但抱住了金斧子。")
-        player.gold += 100
+        gain_gold(player, 100)
         lose_hp(player, 20)
         print("  金币 +100，生命 -20")
     elif c == 1:
         print("  「你撒谎！」你落荒而逃，她没追上来。你捡到 30 金币。")
-        player.gold += 30
+        gain_gold(player, 30)
         print("  金币 +30")
     else:
         print("  「你是个诚实的人。」她笑了，「我可以满足你一个愿望。」")
@@ -1762,7 +2146,7 @@ def ev_beast(player, policy):
         player.meat += 30
         print("  你割下上面的腐肉。获得 30 怪物肉（厨房原料）")
     else:
-        player.gold += 20
+        gain_gold(player, 20)
         print("  你绕开尸体走了，顺手捡到 20 金币")
 
 
@@ -1800,7 +2184,7 @@ def ev_casino(player, policy):
         odd = face % 2 == 1
         print(f"  骰子落下：{face} 点（{'单' if odd else '双'}）")
         if (side == 0) == odd:
-            player.gold += 60
+            gain_gold(player, 60)
             print("  「运气不错！」你赢了 60 金币。")
         else:
             print("  「可惜。」你输了这一把。")
@@ -1837,8 +2221,12 @@ EVENTS = [
 ]
 
 
-def do_event(player, policy, seen):
+def do_event(player, policy, seen, hint=None):
     pool = [e for e in EVENTS if player.char in e[1] and e[0] not in seen]
+    if hint:
+        picked = [e for e in pool if e[0] == hint]
+        if picked:
+            pool = picked
     if not pool:
         pool = [e for e in EVENTS if player.char in e[1]]
     if not pool:
@@ -1889,19 +2277,107 @@ def shop(player, policy):
             offers.remove(what)
             print(f"  买下了 {what}（剩余金币 {player.gold}）")
         elif kind == "sell":
-            player.gold += price
+            gain_gold(player, price)
             player.items.remove(what)
             print(f"  卖掉了 {what}，金币 +{price}")
         if _CTX["policy"] is not None:      # 机器人逛一次就走，避免绕不出来
             return
 
 
+# ---------------------------------------------------------------- 熔炉
+FUSE_POINTS = {"白": 1, "蓝": 2, "红": 3, "金": 4, "彩": 5}
+# 熔炉能熔出来的东西：某一档的哪些遗物（金档目前只有「神秘知识」，彩档还没有）
+FUSE_RESULTS = {t: [n for n, d in RELICS.items() if d["rarity"] == t]
+                for t in RELIC_ORDER}
+
+
+def fuse_materials(player):
+    """所有能扔进熔炉的东西：生效中的遗物 + 材料包里的重复件，按稀有度排。"""
+    key = lambda n: RELIC_ORDER.index(RELICS[n]["rarity"])
+    return sorted(player.relics, key=key) + sorted(player.relic_extra, key=key)
+
+
+def fuse_chance(count):
+    """扔 2–5 件：45% / 60% / 75% / 90%。"""
+    return min(0.90, 0.15 + 0.15 * count)
+
+
+def take_relic(player, name):
+    """从身上拿走一件：优先扣材料包里的重复件，没有再扣生效中的。"""
+    if name in player.relic_extra:
+        player.relic_extra.remove(name)
+    elif name in player.relics:
+        player.relics.remove(name)
+    sync_relic_strength(player)
+
+
+def do_fuse(player, chosen):
+    """把 chosen 里的遗物熔掉，返回熔出来的新遗物名（失败返回 None）。"""
+    tiers = [RELICS[n]["rarity"] for n in chosen]
+    top = max(tiers, key=lambda t: RELIC_ORDER.index(t))
+    idx = RELIC_ORDER.index(top)
+    if idx >= len(RELIC_ORDER) - 1:
+        print("  ✗ 金档已经是最高的了（彩档还没出现在这个世界里），炉火不肯吃。")
+        return None
+    target = RELIC_ORDER[idx + 1]
+    pool = FUSE_RESULTS.get(target) or []
+    if not pool:
+        print(f"  ✗ 炉子想给你一件{target}，但{target}档还没有遗物。这些先留着吧。")
+        return None
+    chance = fuse_chance(len(chosen))
+    print(f"\n  🔥 把 {len(chosen)} 件丢进炉子…… 熔成{target}档的概率 {int(chance * 100)}%")
+    print(f"     {'、'.join(chosen)}")
+    for n in chosen:
+        take_relic(player, n)
+    if random.random() < chance:
+        name = random.choice(pool)
+        gain_relic(player, name)
+        return name
+    print("  ✗ 炉火忽明忽暗，材料烧成了一撮灰。")
+    return None
+
+
+def furnace(player, policy=None):
+    print("  🔥 熔炉 · 锈铁炉子")
+    print(hr())
+    while True:
+        mats = fuse_materials(player)
+        if len(mats) < 2:
+            print("  炉子咕嘟了一声：至少得有两件遗物才能熔。")
+            return
+        print(f"\n  手上能烧的遗物（{len(mats)} 件）：")
+        for i, n in enumerate(mats, 1):
+            tag = "（材料）" if n in player.relic_extra else ""
+            print(f"    {i}. {relic_text(n)}{tag}")
+        print("  （生效中的遗物熔掉会真的失去效果；一次选 2–5 件，回车离开）")
+        if _CTX["policy"] is not None:
+            picks = sorted(range(min(2, len(mats))))
+            print(f"  机器人丢了 2 件进去。")
+        else:
+            raw = input("  丢哪几件 >> ").strip()
+            if not raw:
+                return
+            picks = []
+            for part in raw.replace("，", " ").replace(",", " ").split():
+                if part.isdigit() and 1 <= int(part) <= len(mats):
+                    idx = int(part) - 1
+                    if idx not in picks:
+                        picks.append(idx)
+            if not (2 <= len(picks) <= 5):
+                print("  ✗ 一次要丢 2 到 5 件。")
+                continue
+        chosen = [mats[i] for i in picks]
+        do_fuse(player, chosen)
+        if _CTX["policy"] is not None:
+            return
+
+
 # ---------------------------------------------------------------- 分支地图
-NODE_BATTLE, NODE_ELITE, NODE_BOSS, NODE_EVENT, NODE_SHOP = (
-    "战斗", "精英", "Boss", "事件", "商店")
+NODE_BATTLE, NODE_ELITE, NODE_BOSS, NODE_EVENT, NODE_SHOP, NODE_FURNACE = (
+    "战斗", "精英", "Boss", "事件", "商店", "熔炉")
 SPECIAL_NODES = (NODE_ELITE, NODE_BOSS)
 NODE_MARK = {NODE_BATTLE: "⚔", NODE_ELITE: "☠", NODE_BOSS: "☠☠",
-             NODE_EVENT: "❓", NODE_SHOP: "🏮"}
+             NODE_EVENT: "❓", NODE_SHOP: "🏮", NODE_FURNACE: "🔥"}
 WEAK_POOL = ["敌怪1", "敌怪2", "敌怪3"]
 
 
@@ -1913,6 +2389,7 @@ def gen_block(block_idx):
     elite_floor = random.randint(1, 4)
     boss_floor = random.choice([5, 6])
     rows = []
+    block_furnace = False
     for i in range(7):
         if i == elite_floor:
             row = [NODE_ELITE]
@@ -1926,14 +2403,27 @@ def gen_block(block_idx):
             n = random.choice([2, 2, 3])
             row = []
             while len(row) < n:
-                t = random.choices([NODE_BATTLE, NODE_EVENT, NODE_SHOP],
-                                   weights=[6, 3, 1])[0]
+                t = random.choices([NODE_BATTLE, NODE_EVENT, NODE_SHOP, NODE_FURNACE],
+                                   weights=[6, 3, 1, 1])[0]
                 if t == NODE_SHOP and (NODE_SHOP in row or i == 0):
                     t = NODE_BATTLE      # 一层最多一个商店，第 1 层不会撞上
+                if t == NODE_FURNACE and (NODE_FURNACE in row or i == 0 or block_furnace):
+                    t = NODE_BATTLE      # 熔炉：一层最多一个，一个 Block 最多一个，第 1 层没有
+                elif t == NODE_FURNACE:
+                    block_furnace = True
                 row.append(t)
             if all(t not in (NODE_BATTLE, NODE_EVENT) for t in row):
                 row[0] = NODE_BATTLE
         rows.append(row)
+    # 望远镜：事件名在地图生成时就抽好，进事件时沿用它，才能真的「看见」
+    hints = []
+    for row in rows:
+        h = [None] * len(row)
+        for j, t in enumerate(row):
+            if t == NODE_EVENT:
+                h[j] = random.choice(EVENTS)[0]
+        hints.append(h)
+    _CTX["hints"] = hints
     return rows
 
 
@@ -1941,19 +2431,66 @@ def node_label(node):
     return f"{NODE_MARK[node]} {node}"
 
 
-def choose_node(row, player):
-    print("  岔路口：")
-    for i, t in enumerate(row, 1):
-        print(f"    {i}. {node_label(t)}")
-    if _CTX["policy"] is not None:
-        _CTX["node_row"] = row
-        cmd = _CTX["policy"](player, None)
-        _CTX["node_row"] = None
-        if isinstance(cmd, str) and cmd.isdigit() and 1 <= int(cmd) <= len(row):
-            return int(cmd) - 1
-        return 0
+def reroll_row(floor_idx, old_row):
+    """羽毛笔：重掷这一层的节点（有精英/Boss 的那层仍保留它们）。"""
+    if NODE_ELITE in old_row or NODE_BOSS in old_row:
+        special = NODE_ELITE if NODE_ELITE in old_row else NODE_BOSS
+        row = [special] + [random.choice([NODE_BATTLE, NODE_BATTLE, NODE_EVENT])
+                           for _ in range(random.choice([1, 1, 2]))]
+        random.shuffle(row)
+    else:
+        n = random.choice([2, 2, 3])
+        row = []
+        while len(row) < n:
+            t = random.choices([NODE_BATTLE, NODE_EVENT, NODE_SHOP, NODE_FURNACE],
+                               weights=[6, 3, 1, 1])[0]
+            if t == NODE_SHOP and (NODE_SHOP in row or floor_idx == 0):
+                t = NODE_BATTLE
+            if t == NODE_FURNACE and (NODE_FURNACE in row or floor_idx == 0):
+                t = NODE_BATTLE
+            row.append(t)
+        if all(t not in (NODE_BATTLE, NODE_EVENT) for t in row):
+            row[0] = NODE_BATTLE
+    # 事件名同步重抽
+    hints = [None] * len(row)
+    for j, t in enumerate(row):
+        if t == NODE_EVENT:
+            hints[j] = random.choice(EVENTS)[0]
+    hs = _CTX.get("hints")
+    if hs and floor_idx < len(hs):
+        hs[floor_idx] = hints
+    return row
+
+
+def node_label_for(node, player, floor_idx, idx):
+    label = node_label(node)
+    if node == NODE_EVENT and has_relic(player, "望远镜"):
+        hs = _CTX.get("hints") or []
+        if floor_idx < len(hs) and idx < len(hs[floor_idx]) and hs[floor_idx][idx]:
+            label += f"（{hs[floor_idx][idx]}）"
+    return label
+
+
+def choose_node(row, player, floor_idx=0):
     while True:
+        print("  岔路口：")
+        for i, t in enumerate(row, 1):
+            print(f"    {i}. {node_label_for(t, player, floor_idx, i - 1)}")
+        if has_relic(player, "羽毛笔") and not player.quill_used:
+            print("    0. 🪶 用羽毛笔重掷这一层的节点（每局一次）")
+        if _CTX["policy"] is not None:
+            _CTX["node_row"] = row
+            cmd = _CTX["policy"](player, None)
+            _CTX["node_row"] = None
+            if isinstance(cmd, str) and cmd.isdigit() and 1 <= int(cmd) <= len(row):
+                return int(cmd) - 1
+            return 0
         s = input("  走哪条 >> ").strip()
+        if s == "0" and has_relic(player, "羽毛笔") and not player.quill_used:
+            player.quill_used = True
+            row[:] = reroll_row(floor_idx, row)
+            print("  羽毛笔一划：这条路重新长出岔口。")
+            continue
         if s.isdigit() and 1 <= int(s) <= len(row):
             return int(s) - 1
         print("  ✗ 输序号")
@@ -2030,9 +2567,18 @@ def main():
     print("  每个 Block 里必有一只精英和一只 Boss，但总有一条路能绕开它们")
     print(f"  开局 {GOLD_START} 金币：问号事件、商店都花/赚金币")
     print(hr("═"))
+
+    load_collection()
+    owned = _COLLECTION["owned"]
+    if owned:
+        print(f"  遗物收藏：{collection_count()} 件（{len(owned)} 种），开局可以带最多 {RELIC_SLOTS} 个")
+    else:
+        print("  遗物收藏：还没有东西。打赢弱怪就有机会捡到。")
+    print(hr("═"))
     input("回车开始 >> ")
 
     player = Player(char)
+    choose_start_relics(player)
     run_run(player)
 
 
@@ -2056,31 +2602,45 @@ def run_run(player, policy=None, max_floors=None):
         print(f"  ▶ 第 {cleared + 1} 层（第 {block + 1} 圈）   "
               f"体力 {player.stamina}/{RUN_STAMINA}   金币 {player.gold}")
         print(hr("═"))
-        node = row[choose_node(row, player)]
+        pick = choose_node(row, player, i)
+        node = row[pick]
+        hs = _CTX.get("hints") or []
+        hint = hs[i][pick] if (i < len(hs) and pick < len(hs[i])) else None
 
         if node in (NODE_BATTLE, NODE_ELITE, NODE_BOSS):
             enemies = make_node_enemies(node, block, i)
+            enemy_names = [e["name"] for e in enemies]
             res = battle(player, enemies, node_label(node), policy)
             if res == "dead":
                 print("\n" + hr("═"))
                 print(f"  ✘ 倒在第 {cleared + 1} 层的「{node}」里。")
                 print("  没带回任何东西（原型规则：倒了 = 全丢）。")
+                if player.relics or player.relic_extra:
+                    save_collection(player.relics + player.relic_extra)
+                    print(f"  但遗物是收藏品，这 {len(player.relics) + len(player.relic_extra)} 件已经带出去了。")
                 print(hr("═"))
                 return {"win": False, "cleared": cleared, "loot": [],
+                        "relics": list(player.relics),
                         "stamina": player.stamina, "cause": "生命归零"}
             if res == "retreat":
                 cause = "体力见底"
                 break
+            relic_battle_end(player)
             drop = GOLD_DROP[node]
             gain = random.randint(*drop) if isinstance(drop, tuple) else drop
-            player.gold += gain
+            gain = gain_gold(player, gain)
             loot.append(random.choice(LOOT_TABLE))
             if node != NODE_BATTLE:
                 loot.append(random.choice(LOOT_TABLE))
             print(f"\n  💰 金币 +{gain}（现在 {player.gold}）")
             card_reward(player, policy, floor_idx=cleared, boss=(node == NODE_BOSS))
+            drop_name = roll_relic_drop(player, relic_drop_kind(node, enemy_names))
+            if drop_name:
+                gain_relic(player, drop_name)
         elif node == NODE_EVENT:
-            do_event(player, policy, seen_events)
+            do_event(player, policy, seen_events, hint=hint)
+        elif node == NODE_FURNACE:
+            furnace(player, policy)
         else:
             shop(player, policy)
 
@@ -2088,8 +2648,12 @@ def run_run(player, policy=None, max_floors=None):
             print("\n" + hr("═"))
             print(f"  ✘ 倒在第 {cleared + 1} 层。")
             print("  没带回任何东西（原型规则：倒了 = 全丢）。")
+            if player.relics or player.relic_extra:
+                save_collection(player.relics + player.relic_extra)
+                print(f"  但遗物是收藏品，这 {len(player.relics) + len(player.relic_extra)} 件已经带出去了。")
             print(hr("═"))
             return {"win": False, "cleared": cleared, "loot": [],
+                    "relics": list(player.relics),
                     "stamina": player.stamina, "cause": "生命归零"}
         cleared += 1
 
@@ -2098,8 +2662,12 @@ def run_run(player, policy=None, max_floors=None):
     print(f"  推进到第 {cleared} 层（第 {block + 1} 圈）   卡组 {len(player.deck)} 张")
     print(f"  剩余体力 {player.stamina}/{RUN_STAMINA}   生命 {max(0, player.hp)}/{player.max_hp}"
           f"   金币 {player.gold}")
-    if player.relics:
-        print(f"  饰品：{'、'.join(player.relics)}")
+    if player.relics or player.relic_extra:
+        print(f"  遗物：{'、'.join(player.relics)}")
+        if player.relic_extra:
+            print(f"  材料（重复）：{'、'.join(player.relic_extra)}")
+        save_collection(player.relics + player.relic_extra)
+        print(f"  已收进遗物收藏（现在 {collection_count()} 件）")
     if player.meat:
         print(f"  怪物肉：{player.meat}")
     if player.items:
@@ -2108,6 +2676,7 @@ def run_run(player, policy=None, max_floors=None):
     print(hr("═"))
     print("  这些东西第二天营业能用（经营部分未实现）")
     return {"win": False, "cleared": cleared, "loot": loot,
+            "relics": list(player.relics),
             "stamina": player.stamina, "cause": cause}
 
 
