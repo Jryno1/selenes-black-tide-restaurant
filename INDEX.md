@@ -8,7 +8,8 @@
 
 | 文档 | 状态 | 它解决什么 |
 |---|---|---|
-| **[游戏企划书.md](docs/00-overview/游戏企划书.md)** | **★ 定稿** | **项目最高依据**的机器可读版，AI 直接读这份 |
+| **[交接-给Gemini.md](docs/00-overview/交接-给Gemini.md)** | **定稿** | **★ 接手第一份读这个**：全局地图、已定结论汇总、已知的文档矛盾 |
+| [游戏企划书.md](docs/00-overview/游戏企划书.md) | 自动生成 | **项目最高依据**的机器可读版，AI 直接读这份（源是 docx） |
 | [游戏企划书.docx](docs/00-overview/游戏企划书.docx) | **★ 定稿** | 企划书**源文件**，由 `tools/export_plan.py` 导出上面的 md；**不要手改 md** |
 | [README.md](README.md) | 定稿 | 仓库地图、组员、30 秒导航 |
 | [AGENTS.md](AGENTS.md) | 定稿 | 所有 AI 的硬规则 + 术语表 |
