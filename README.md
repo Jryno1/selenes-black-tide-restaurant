@@ -137,7 +137,7 @@ python tools/publish_plan.py
 
 | 谁 | GitHub | 分管 | 常用 AI |
 |---|---|---|---|
-| Mizuki | [`Mizuki-77`](https://github.com/Mizuki-77) | 制作 / 企划 / 经营系统 / 美术 | DeepSeek / NAI / PixelLab |
+| Mizuki | [`Mizuki-77`](https://github.com/Mizuki-77) | 组长（制作与总拍板） / 模拟经营玩法策划 / 美术 | DeepSeek / Gemini / NAI / PixelLab |
 | 橙子 | [`Shadorange`](https://github.com/Shadorange) | 卡牌肉鸽 / 数值 / 音乐 | DeepSeek |
 | Alvin | [`alvinczq7-cell`](https://github.com/alvinczq7-cell) | 美术 / 交互与 UI / 基础代码 | Claude |
 | Ng.j.d | [`WJD10086`](https://github.com/WJD10086) | 基础代码开发 / Debug / 交互设计 | DeepSeek |
